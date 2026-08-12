@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { ReadingPosition } from '@/types'
@@ -19,6 +19,32 @@ export function useCloseReader(bookId: number): () => void {
     if (location.key !== 'default') navigate(-1)
     else navigate(`/books/${bookId}`, { replace: true })
   }, [navigate, location.key, bookId])
+}
+
+/**
+ * Start each new page at the top. A client-side navigation only swaps the DOM,
+ * so the document keeps the offset the previous page was scrolled to: opening a
+ * book from halfway down the library landed partway down its detail page. It
+ * only showed up sometimes because a page shorter than the offset gets clamped
+ * back to the top — the detail page renders a 60vh spinner while it loads, so
+ * the bug needed a book already in the query cache to render tall immediately,
+ * and a layout tall enough to hold the offset, which the phone's single column
+ * is and the desktop two-column one often isn't.
+ *
+ * Only forward navigations are reset. Back/forward stays with the browser's own
+ * scroll restoration, so returning to the list still lands on the row the reader
+ * left off at — which the library's paging deliberately avoids fighting.
+ */
+export function useScrollToTopOnNavigate(): void {
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+  useEffect(() => {
+    // 'POP' also covers the first render, so a reloaded page keeps its position.
+    if (navigationType === 'POP') return
+    window.scrollTo(0, 0)
+    // Deliberately keyed on the path alone: the library writes its filters, sort
+    // and page offset to the query string and handles its own scrolling there.
+  }, [pathname, navigationType])
 }
 
 /**

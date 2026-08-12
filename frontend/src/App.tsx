@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { useSiteTitle } from '@/lib/hooks'
+import { useScrollToTopOnNavigate, useSiteTitle } from '@/lib/hooks'
 import { Layout } from '@/components/Layout'
 import { RequireAdmin, RequireAuth } from '@/components/RequireAuth'
 import { LoginPage } from '@/pages/LoginPage'
@@ -20,6 +20,7 @@ export function App() {
   useEffect(() => {
     document.title = siteTitle
   }, [siteTitle])
+  useScrollToTopOnNavigate()
 
   return (
     <Routes>
