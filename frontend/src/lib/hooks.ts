@@ -23,28 +23,30 @@ export function useCloseReader(bookId: number): () => void {
 
 /**
  * Start each new page at the top. A client-side navigation only swaps the DOM,
- * so the document keeps the offset the previous page was scrolled to: opening a
- * book from halfway down the library landed partway down its detail page. It
- * only showed up sometimes because a page shorter than the offset gets clamped
- * back to the top — the detail page renders a 60vh spinner while it loads, so
- * the bug needed a book already in the query cache to render tall immediately,
- * and a layout tall enough to hold the offset, which the phone's single column
- * is and the desktop two-column one often isn't.
+ * so the document keeps whatever offset the previous page was scrolled to, and
+ * tapping a tile halfway down the library dropped the reader halfway down the
+ * next screen. Whether it showed depended on the destination: one briefly
+ * shorter than the offset gets clamped back to the top by the browser, which is
+ * why it looked intermittent and why it bites hardest on a phone, where the
+ * narrow grid makes every page long enough to hold the offset.
  *
  * Only forward navigations are reset. Back/forward stays with the browser's own
  * scroll restoration, so returning to the list still lands on the row the reader
  * left off at — which the library's paging deliberately avoids fighting.
  */
 export function useScrollToTopOnNavigate(): void {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const navigationType = useNavigationType()
   useEffect(() => {
     // 'POP' also covers the first render, so a reloaded page keeps its position.
     if (navigationType === 'POP') return
     window.scrollTo(0, 0)
-    // Deliberately keyed on the path alone: the library writes its filters, sort
-    // and page offset to the query string and handles its own scrolling there.
-  }, [pathname, navigationType])
+    // The query string has to be part of the key, not just the path: drilling
+    // into a series or an author from the library is a link to /?series=N on the
+    // same route, and with series grouping on that tile is exactly what a reader
+    // taps to open a book. Filters, sort and paging land here too, which is the
+    // same answer — new results start at the top.
+  }, [pathname, search, navigationType])
 }
 
 /**
