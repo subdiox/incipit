@@ -40,7 +40,39 @@ export function useScrollToTopOnNavigate(): void {
   useEffect(() => {
     // 'POP' also covers the first render, so a reloaded page keeps its position.
     if (navigationType === 'POP') return
-    window.scrollTo(0, 0)
+
+    // Hold the top for a few frames rather than scrolling once. A single reset
+    // races the browser: it re-clamps the carried-over offset to the new page's
+    // height when that height is known, and on iOS scrolling is applied off the
+    // main thread, so that can land *after* this effect has run and drag the
+    // page back down. Re-asserting until the layout settles is what makes the
+    // reset stick there.
+    let stopped = false
+    const stop = () => {
+      stopped = true
+    }
+    // A real gesture always wins, so a reader who flicks immediately is not
+    // fighting us for the next few frames.
+    window.addEventListener('touchstart', stop, { passive: true })
+    window.addEventListener('wheel', stop, { passive: true })
+    window.addEventListener('keydown', stop)
+
+    let frame = 0
+    let raf = 0
+    const pin = () => {
+      if (stopped) return
+      if (window.scrollY !== 0) window.scrollTo(0, 0)
+      if (++frame < 20) raf = requestAnimationFrame(pin)
+    }
+    pin()
+
+    return () => {
+      stopped = true
+      cancelAnimationFrame(raf)
+      window.removeEventListener('touchstart', stop)
+      window.removeEventListener('wheel', stop)
+      window.removeEventListener('keydown', stop)
+    }
     // The query string has to be part of the key, not just the path: drilling
     // into a series or an author from the library is a link to /?series=N on the
     // same route, and with series grouping on that tile is exactly what a reader
