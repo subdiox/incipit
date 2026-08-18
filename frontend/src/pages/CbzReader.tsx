@@ -32,6 +32,9 @@ import {
   IconSpread,
 } from '@/components/icons'
 
+/** Hard ceiling for the pinch zoom, in multiples of the fitted page. */
+const MAX_ZOOM = 6
+
 export function CbzReader({ bookId }: { bookId: number }) {
   const close = useCloseReader(bookId)
   const { t } = useI18n()
@@ -153,21 +156,197 @@ export function CbzReader({ bookId }: { bookId: number }) {
     }
   }, [])
 
+  // ---- Pinch to zoom ----
+  // The reader sets touch-action: none so nothing scrolls or rubber-bands under
+  // the tap zones — which also means Safari's own pinch gesture never reaches
+  // it. So the zoom lives here: two fingers scale the page around their
+  // midpoint, one finger drags whatever is off-screen into view, and each page
+  // turn starts back at 1x.
+  const stageRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [zoom, setZoom] = useState({ scale: 1, x: 0, y: 0 })
+  const zoomRef = useRef(zoom)
+  zoomRef.current = zoom
+  // A touch gesture is driving the transform: follow the fingers exactly (the
+  // easing below is only for the snap back to 1x).
+  const [gesturing, setGesturing] = useState(false)
+
+  // How far the page may be dragged on each axis: half of what sticks out of
+  // the stage, or 0 when it fits (that axis stays centred). Measured from the
+  // <img> elements, whose layout size a CSS transform doesn't affect — so this
+  // also covers a fit-width page that is already taller than the screen at 1x.
+  const overhang = useCallback((scale: number) => {
+    const stage = stageRef.current
+    const content = contentRef.current
+    if (!stage || !content) return { x: 0, y: 0 }
+    const imgs = Array.from(content.querySelectorAll('img'))
+    const w = imgs.reduce((sum, img) => sum + img.offsetWidth, 0) || content.offsetWidth
+    const h =
+      imgs.reduce((max, img) => Math.max(max, img.offsetHeight), 0) || content.offsetHeight
+    return {
+      x: Math.max(0, (w * scale - stage.clientWidth) / 2),
+      y: Math.max(0, (h * scale - stage.clientHeight) / 2),
+    }
+  }, [])
+
+  const clampZoom = useCallback(
+    (z: { scale: number; x: number; y: number }) => {
+      const scale = Math.min(MAX_ZOOM, Math.max(1, z.scale))
+      const max = overhang(scale)
+      return {
+        scale,
+        x: Math.min(max.x, Math.max(-max.x, z.x)),
+        y: Math.min(max.y, Math.max(-max.y, z.y)),
+      }
+    },
+    [overhang],
+  )
+
+  const stagePoint = useCallback((clientX: number, clientY: number) => {
+    const r = stageRef.current?.getBoundingClientRect()
+    if (!r) return { x: 0, y: 0 }
+    return { x: clientX - (r.left + r.width / 2), y: clientY - (r.top + r.height / 2) }
+  }, [])
+
+  // Scale about a point (in stage-centre coordinates) so that whatever sits
+  // under it stays under it: the content point there is (p - offset) / scale,
+  // which must still map to p once the scale changes by k.
+  const zoomAt = useCallback(
+    (
+      next: number,
+      p: { x: number; y: number },
+      from: { scale: number; x: number; y: number },
+    ) => {
+      const k = Math.min(MAX_ZOOM, Math.max(1, next)) / from.scale
+      setZoom(
+        clampZoom({
+          scale: from.scale * k,
+          x: p.x - k * (p.x - from.x),
+          y: p.y - k * (p.y - from.y),
+        }),
+      )
+    },
+    [clampZoom],
+  )
+
+  // Back to 1x whenever the pages on screen (or their sizing) change: a zoom is
+  // about one spot on one page, and carrying it over lands somewhere arbitrary.
+  useEffect(() => {
+    setZoom({ scale: 1, x: 0, y: 0 })
+  }, [first, last, settings.fit, settings.layout])
+
+  // Trackpad pinch / ctrl+wheel on desktop. Registered natively because it must
+  // be non-passive: without preventDefault the browser zooms the whole document
+  // on top of us.
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      const z = zoomRef.current
+      zoomAt(z.scale * Math.exp(-e.deltaY / 180), stagePoint(e.clientX, e.clientY), z)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [zoomAt, stagePoint])
+
   // Swipe navigation. A horizontal swipe turns the page (respecting binding
   // direction, like the tap zones); swipedRef suppresses the tap-zone click that
-  // the browser synthesizes at the end of the swipe.
+  // the browser synthesizes at the end of the swipe. A pinch, and a drag that
+  // actually moved the page, set it too — a gesture that zoomed or panned must
+  // never also turn the page.
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const swipedRef = useRef(false)
-  const onTouchStart = useCallback((e: ReactTouchEvent) => {
-    swipedRef.current = false
-    touchStartRef.current =
-      e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
-  }, [])
+  const pinchRef = useRef<{
+    dist: number
+    mid: { x: number; y: number }
+    from: { scale: number; x: number; y: number }
+  } | null>(null)
+  const panRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
+
+  const onTouchStart = useCallback(
+    (e: ReactTouchEvent) => {
+      if (e.touches.length >= 2) {
+        const [a, b] = [e.touches[0], e.touches[1]]
+        pinchRef.current = {
+          dist: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+          mid: stagePoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2),
+          from: zoomRef.current,
+        }
+        panRef.current = null
+        touchStartRef.current = null
+        swipedRef.current = true
+        setGesturing(true)
+        return
+      }
+      swipedRef.current = false
+      pinchRef.current = null
+      const t = e.touches[0]
+      touchStartRef.current =
+        e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+      const max = overhang(zoomRef.current.scale)
+      panRef.current =
+        e.touches.length === 1 && (max.x > 0 || max.y > 0)
+          ? { x: t.clientX, y: t.clientY, ox: zoomRef.current.x, oy: zoomRef.current.y }
+          : null
+      if (panRef.current) setGesturing(true)
+    },
+    [overhang, stagePoint],
+  )
+
+  const onTouchMove = useCallback(
+    (e: ReactTouchEvent) => {
+      const pinch = pinchRef.current
+      if (pinch && e.touches.length >= 2) {
+        const [a, b] = [e.touches[0], e.touches[1]]
+        const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+        zoomAt((pinch.from.scale * dist) / pinch.dist, pinch.mid, pinch.from)
+        return
+      }
+      // One finger lifted mid-pinch: carry on as a pan rather than freezing the
+      // page until both are up.
+      if (pinch && e.touches.length === 1) {
+        pinchRef.current = null
+        panRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          ox: zoomRef.current.x,
+          oy: zoomRef.current.y,
+        }
+      }
+      const pan = panRef.current
+      if (!pan || e.touches.length !== 1) return
+      const dx = e.touches[0].clientX - pan.x
+      const dy = e.touches[0].clientY - pan.y
+      const next = clampZoom({ scale: zoomRef.current.scale, x: pan.ox + dx, y: pan.oy + dy })
+      // Nothing moved (the page is already against that edge, e.g. a sideways
+      // drag on an unzoomed fit-width page): leave it to the swipe handler.
+      if (next.x === zoomRef.current.x && next.y === zoomRef.current.y) return
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) swipedRef.current = true
+      setZoom(next)
+    },
+    [clampZoom, zoomAt],
+  )
+
   const onTouchEnd = useCallback(
     (e: ReactTouchEvent) => {
+      const pinched = !!pinchRef.current
+      if (e.touches.length === 0) {
+        pinchRef.current = null
+        panRef.current = null
+        setGesturing(false)
+      }
       const start = touchStartRef.current
       touchStartRef.current = null
-      if (!start || e.changedTouches.length === 0) return
+      // A pinch back down to (about) 1x snaps to a centred, unzoomed page; a
+      // pinch never turns one.
+      if (pinched) {
+        if (zoomRef.current.scale <= 1.02) setZoom({ scale: 1, x: 0, y: 0 })
+        return
+      }
+      // Zoomed in, one finger pans instead of turning the page.
+      if (!start || zoomRef.current.scale > 1 || e.changedTouches.length === 0) return
       const dx = e.changedTouches[0].clientX - start.x
       const dy = e.changedTouches[0].clientY - start.y
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
@@ -178,6 +357,17 @@ export function CbzReader({ bookId }: { bookId: number }) {
     },
     [onLeft, onRight],
   )
+
+  // An interrupted gesture (a call, the app switcher) leaves no touchend.
+  const onTouchCancel = useCallback(() => {
+    const pinched = !!pinchRef.current
+    pinchRef.current = null
+    panRef.current = null
+    touchStartRef.current = null
+    setGesturing(false)
+    if (pinched && zoomRef.current.scale <= 1.02) setZoom({ scale: 1, x: 0, y: 0 })
+  }, [])
+
   // Wraps a tap-zone handler so it no-ops when the gesture was a swipe.
   const tapNav = (fn: () => void) => () => {
     if (swipedRef.current) {
@@ -396,7 +586,8 @@ export function CbzReader({ bookId }: { bookId: number }) {
       ref={containerRef}
       // fixed inset-0 pins the reader to the actual viewport (not 100vh, which
       // drifts under the mobile URL bar); touch-none + overscroll-none stop the
-      // page from scrolling/rubber-banding. Cursor auto-hides with the chrome.
+      // page from scrolling/rubber-banding — the touch handlers below own every
+      // gesture, including the pinch zoom. Cursor auto-hides with the chrome.
       className={`dark fixed inset-0 select-none touch-none overflow-hidden overscroll-none bg-black [-webkit-tap-highlight-color:transparent] ${
         chromeVisible ? '' : 'cursor-none [&_*]:cursor-none'
       }`}
@@ -406,7 +597,9 @@ export function CbzReader({ bookId }: { bookId: number }) {
         if (e.pointerType === 'mouse') revealChrome()
       }}
       onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchCancel}
     >
       {/* Top bar */}
       <div
@@ -469,26 +662,41 @@ export function CbzReader({ bookId }: { bookId: number }) {
         </>
       )}
 
-      {/* Page image(s) */}
-      <div className="flex h-full w-full items-center justify-center overflow-auto">
+      {/* Page image(s). The pinch transform sits on an inner wrapper so the
+          chrome and the tap zones keep their screen positions while the page
+          scales under them. */}
+      <div
+        ref={stageRef}
+        className="flex h-full w-full items-center justify-center overflow-auto"
+      >
         {!allLoaded && (
           <div className="absolute inset-0 flex items-center justify-center">
             <Spinner className="h-7 w-7 text-accent-400" />
           </div>
         )}
-        {displayPages.map((n) => (
-          <img
-            key={n}
-            src={mediaUrl.page(bookId, n)}
-            alt={`Page ${n + 1}`}
-            onLoad={() => markLoaded(n)}
-            onError={() => markLoaded(n)}
-            className={`object-contain transition-opacity duration-200 ${imgClass} ${
-              loadedPages[n] ? 'opacity-100' : 'opacity-0'
-            }`}
-            draggable={false}
-          />
-        ))}
+        <div
+          ref={contentRef}
+          className="flex h-full w-full items-center justify-center"
+          style={{
+            transform: `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.scale})`,
+            transition: gesturing ? 'none' : 'transform 140ms ease-out',
+            willChange: zoom.scale > 1 ? 'transform' : undefined,
+          }}
+        >
+          {displayPages.map((n) => (
+            <img
+              key={n}
+              src={mediaUrl.page(bookId, n)}
+              alt={`Page ${n + 1}`}
+              onLoad={() => markLoaded(n)}
+              onError={() => markLoaded(n)}
+              className={`object-contain transition-opacity duration-200 ${imgClass} ${
+                loadedPages[n] ? 'opacity-100' : 'opacity-0'
+              }`}
+              draggable={false}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Tap/swipe navigation halves. touch-none keeps the browser from scrolling
