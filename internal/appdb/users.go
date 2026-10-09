@@ -36,15 +36,16 @@ func (s *Store) CreateUser(ctx context.Context, u User) (*User, error) {
 	return &u, nil
 }
 
-const userCols = `id, username, password_hash, is_admin, source, can_download, can_upload, can_edit, language, page_size, sort, sort_order, group_series, show_recommended, show_history, created_at`
+const userCols = `id, username, password_hash, is_admin, source, can_download, can_upload, can_edit, language, page_size, sort, sort_order, group_series, show_recommended, show_history, (kindle_cred IS NOT NULL), kindle_device, kindle_account, created_at`
 
 func scanUser(sc interface{ Scan(...any) error }) (*User, error) {
 	var u User
 	var src, lang, sortField, sortOrder, created string
-	var admin, dl, up, ed, groupSeries, showRec, showHist int
-	if err := sc.Scan(&u.ID, &u.Username, &u.PasswordHash, &admin, &src, &dl, &up, &ed, &lang, &u.PageSize, &sortField, &sortOrder, &groupSeries, &showRec, &showHist, &created); err != nil {
+	var admin, dl, up, ed, groupSeries, showRec, showHist, kindleLinked int
+	if err := sc.Scan(&u.ID, &u.Username, &u.PasswordHash, &admin, &src, &dl, &up, &ed, &lang, &u.PageSize, &sortField, &sortOrder, &groupSeries, &showRec, &showHist, &kindleLinked, &u.KindleDevice, &u.KindleAccount, &created); err != nil {
 		return nil, err
 	}
+	u.KindleLinked = kindleLinked != 0
 	u.IsAdmin = admin != 0
 	u.CanDownload = dl != 0
 	u.CanUpload = up != 0

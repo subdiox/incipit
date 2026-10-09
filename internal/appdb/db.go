@@ -158,6 +158,33 @@ var migrations = []string{
 	// clear them all: an English speaker's browser still resolves to English,
 	// and anyone who really wants to pin it can re-pick in Account.
 	`UPDATE users SET language='' WHERE language='en';`,
+	// Send to Kindle. kindle_cred is the account's Amazon Device Credential
+	// (an ADP token + RSA private key), encrypted with the key in ConfigDir —
+	// never stored in the clear, and deliberately kept out of the columns the
+	// per-request user load reads. kindle_device is the chosen delivery target's
+	// serial ('' = every device on the account); kindle_account is the holder's
+	// name as Amazon reported it at link time, shown in Account for confirmation.
+	`ALTER TABLE users ADD COLUMN kindle_cred BLOB;`,
+	`ALTER TABLE users ADD COLUMN kindle_device TEXT NOT NULL DEFAULT '';`,
+	`ALTER TABLE users ADD COLUMN kindle_account TEXT NOT NULL DEFAULT '';`,
+	// One row per Send to Kindle delivery. Persisted rather than kept in memory
+	// so the UI can reattach to a job after a reload, and so a restart mid-send
+	// leaves a visible failure instead of a job that silently vanished.
+	`CREATE TABLE kindle_jobs (
+		id         INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id    INTEGER NOT NULL,
+		book_id    INTEGER NOT NULL,
+		title      TEXT NOT NULL DEFAULT '',
+		status     TEXT NOT NULL DEFAULT 'pending',
+		pages_done INTEGER NOT NULL DEFAULT 0,
+		pages_total INTEGER NOT NULL DEFAULT 0,
+		bytes      INTEGER NOT NULL DEFAULT 0,
+		sku        TEXT NOT NULL DEFAULT '', -- unused: kd.amazon.com assigns none; migrations never drop
+		error      TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	);`,
+	`CREATE INDEX idx_kindle_jobs_user ON kindle_jobs(user_id, id DESC);`,
 }
 
 // defaultCacheMB / maxConns mirror the metadata.db tuning: SQLite's stock 2 MiB

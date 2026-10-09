@@ -9,6 +9,11 @@ import type {
   LdapSettings,
   LdapTestResult,
   LdapUpdate,
+  KindleDevice,
+  KindleJob,
+  KindleLinked,
+  KindleLinkPrompt,
+  KindleStatus,
   LibrarySettings,
   MetadataGenre,
   PageIndexStatus,
@@ -349,4 +354,19 @@ export const api = {
     request<LdapSettings>('/admin/ldap', { method: 'PUT', ...jsonBody(body) }),
   testLdap: () => request<LdapTestResult>('/admin/ldap/test', { method: 'POST' }),
   importLdap: () => request<LdapImportResult>('/admin/ldap/import', { method: 'POST' }),
+
+  // Send to Kindle (per-account: each user links their own Amazon account)
+  kindleStatus: () => request<KindleStatus>('/me/kindle'),
+  // Linking: get a code to type at Amazon, then poll until it has been.
+  kindleLinkStart: (region: string) =>
+    request<KindleLinkPrompt>(`/me/kindle/link?region=${encodeURIComponent(region)}`, { method: 'POST' }),
+  kindleLinkPoll: () => request<KindleLinked | { pending: true }>('/me/kindle/link/poll', { method: 'POST' }),
+  kindleDevices: () => request<KindleDevice[]>('/me/kindle/devices'),
+  setKindleDevice: (device: string) =>
+    request<void>('/me/kindle', { method: 'PUT', ...jsonBody({ device }) }),
+  kindleUnlink: () => request<void>('/me/kindle', { method: 'DELETE' }),
+  sendToKindle: (bookId: number) =>
+    request<KindleJob>(`/books/${bookId}/kindle`, { method: 'POST' }),
+  kindleJob: (id: number) => request<KindleJob>(`/kindle/jobs/${id}`),
+  kindleJobs: () => request<KindleJob[]>('/me/kindle/jobs'),
 }

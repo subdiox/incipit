@@ -29,6 +29,11 @@ type User struct {
 	GroupSeries  bool       `json:"groupSeries"` // group volumes into series tiles
 	ShowRecommended bool    `json:"showRecommended"` // show the home "Recommended for you" shelf
 	ShowHistory     bool    `json:"showHistory"`     // show the home "Continue reading" shelf
+	// Send to Kindle. The device credential itself is never loaded here — only
+	// whether one exists, plus the non-secret bits the UI displays.
+	KindleLinked  bool   `json:"kindleLinked"`
+	KindleDevice  string `json:"kindleDevice"`  // target device serial ("" = all devices)
+	KindleAccount string `json:"kindleAccount"` // Amazon account holder's name
 	CreatedAt    time.Time  `json:"createdAt"`
 }
 

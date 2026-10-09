@@ -13,6 +13,7 @@ import { usePopularityEnabled, useReadingActivityEnabled } from '@/lib/hooks'
 import { rememberFacets } from '@/lib/facets'
 import { Rating } from '@/components/Rating'
 import { EnrichModal } from '@/components/EnrichModal'
+import { SendToKindleModal } from '@/components/SendToKindleModal'
 import { Modal } from '@/components/Modal'
 import { Spinner, FullPageSpinner } from '@/components/Spinner'
 import { AddToShelfMenu } from '@/components/AddToShelfMenu'
@@ -20,6 +21,7 @@ import {
   IconChevronLeft,
   IconDownload,
   IconEdit,
+  IconKindle,
   IconPlay,
   IconReset,
   IconSearch,
@@ -274,6 +276,7 @@ export function BookDetailPage() {
 
   const [editing, setEditing] = useState(false)
   const [enriching, setEnriching] = useState(false)
+  const [sendingToKindle, setSendingToKindle] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const { data: book, isLoading, isError, error } = useQuery({
@@ -446,6 +449,13 @@ export function BookDetailPage() {
               </a>
             )}
 
+            {user?.canDownload && downloadable && (
+              <button type="button" className="btn-secondary w-full" onClick={() => setSendingToKindle(true)}>
+                <IconKindle width={18} height={18} />
+                {t('kindle.send')}
+              </button>
+            )}
+
             <AddToShelfMenu
               bookId={book.id}
               series={book.series ? { id: book.series.id, name: book.series.name } : undefined}
@@ -577,6 +587,10 @@ export function BookDetailPage() {
 
       {editing && <EditModal book={book} open={editing} onClose={() => setEditing(false)} />}
       {enriching && <EnrichModal book={book} open={enriching} onClose={() => setEnriching(false)} />}
+
+      {sendingToKindle && (
+        <SendToKindleModal book={book} open={sendingToKindle} onClose={() => setSendingToKindle(false)} />
+      )}
 
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('book.deleteTitle')}>
         <p className="text-sm text-slate-300">

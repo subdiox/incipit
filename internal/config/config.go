@@ -38,6 +38,13 @@ type Config struct {
 	// SecureCookies marks session cookies Secure (HTTPS only).
 	SecureCookies bool
 
+	// KindleKey is the 32-byte AES key that encrypts Send to Kindle device
+	// credentials at rest in app.db. Like SessionSecret it is generated and
+	// persisted under ConfigDir on first run — deliberately a file outside the
+	// source tree, so the secret never rides along in the repo or the image.
+	// Losing it only costs a re-link of each account's Kindle.
+	KindleKey []byte
+
 	// LDAP holds optional LDAP authentication settings.
 	LDAP LDAPConfig
 
@@ -112,6 +119,12 @@ func Load() (*Config, error) {
 	}
 	c.SessionSecret = secret
 
+	kindleKey, err := resolveKindleKey(c.ConfigDir)
+	if err != nil {
+		return nil, err
+	}
+	c.KindleKey = kindleKey
+
 	return c, nil
 }
 
@@ -127,21 +140,42 @@ func resolveSessionSecret(configDir string) ([]byte, error) {
 	if env := os.Getenv("INCIPIT_SESSION_SECRET"); env != "" {
 		return []byte(env), nil
 	}
-	path := filepath.Join(configDir, "session.key")
+	return persistedKey(filepath.Join(configDir, "session.key"), "session secret")
+}
+
+// resolveKindleKey loads or generates the key that encrypts Send to Kindle
+// device credentials. INCIPIT_KINDLE_KEY overrides it with 64 hex characters;
+// otherwise it lives in kindle.key beside session.key. It is kept in its own
+// file rather than an environment variable so it is not readable from the
+// compose file or `docker inspect`.
+func resolveKindleKey(configDir string) ([]byte, error) {
+	if env := os.Getenv("INCIPIT_KINDLE_KEY"); env != "" {
+		b, err := hex.DecodeString(strings.TrimSpace(env))
+		if err != nil || len(b) != 32 {
+			return nil, fmt.Errorf("INCIPIT_KINDLE_KEY must be 64 hex characters (32 bytes)")
+		}
+		return b, nil
+	}
+	return persistedKey(filepath.Join(configDir, "kindle.key"), "kindle key")
+}
+
+// persistedKey reads a hex-encoded 32-byte key from path, generating and
+// writing one (owner-readable only) when it is missing or unusable.
+func persistedKey(path, what string) ([]byte, error) {
 	if b, err := os.ReadFile(path); err == nil && len(b) >= 32 {
 		decoded, derr := hex.DecodeString(strings.TrimSpace(string(b)))
 		if derr == nil && len(decoded) >= 32 {
 			return decoded, nil
 		}
 	}
-	secret := make([]byte, 32)
-	if _, err := rand.Read(secret); err != nil {
-		return nil, fmt.Errorf("generate session secret: %w", err)
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		return nil, fmt.Errorf("generate %s: %w", what, err)
 	}
-	if err := os.WriteFile(path, []byte(hex.EncodeToString(secret)), 0o600); err != nil {
-		return nil, fmt.Errorf("persist session secret: %w", err)
+	if err := os.WriteFile(path, []byte(hex.EncodeToString(key)), 0o600); err != nil {
+		return nil, fmt.Errorf("persist %s: %w", what, err)
 	}
-	return secret, nil
+	return key, nil
 }
 
 func envOr(key, def string) string {

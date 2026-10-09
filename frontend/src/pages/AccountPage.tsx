@@ -7,6 +7,7 @@ import { useTheme, THEME_OPTIONS } from '@/lib/theme'
 import { usePopularityEnabled, useReadingActivityEnabled, useRecommendationsEnabled } from '@/lib/hooks'
 import type { SortKey, SortOrder } from '@/types'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { KindleSettings } from '@/components/KindleSettings'
 import { IconChevronLeft } from '@/components/icons'
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100]
@@ -308,6 +309,8 @@ export function AccountPage() {
           <ShowHistorySwitcher />
         </div>
       </div>
+
+      <KindleSettings />
     </div>
   )
 }

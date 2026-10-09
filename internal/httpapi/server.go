@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"incipit/internal/auth"
 	"incipit/internal/calibre"
 	"incipit/internal/config"
+	"incipit/internal/kindle"
 	"incipit/internal/metadata"
 	"incipit/internal/reader"
 	"incipit/web"
@@ -24,17 +27,18 @@ const LibraryPathKey = "library_path"
 
 // Server holds the HTTP dependencies and builds the router.
 type Server struct {
-	cfg        *config.Config
-	libPtr     atomic.Pointer[calibre.Adapter] // set at boot or during setup
-	store      *appdb.Store
-	auth       *auth.Service
-	reader     *reader.Service
-	ldap       *auth.LDAPManager
-	proxyCfg   auth.ProxyConfig
-	limiter    *rateLimiter
-	meta       *metadata.Client
-	previews   *previewStore
-	facets     *facetCache
+	cfg         *config.Config
+	libPtr      atomic.Pointer[calibre.Adapter] // set at boot or during setup
+	store       *appdb.Store
+	auth        *auth.Service
+	reader      *reader.Service
+	ldap        *auth.LDAPManager
+	proxyCfg    auth.ProxyConfig
+	limiter     *rateLimiter
+	meta        *metadata.Client
+	kindle      *kindle.Manager
+	previews    *previewStore
+	facets      *facetCache
 	indexing    atomic.Bool  // guards the background page-count indexer
 	indexDone   atomic.Int64 // books processed in the current/last index run
 	indexTotal  atomic.Int64 // books to process in the current/last index run
@@ -64,8 +68,11 @@ func New(cfg *config.Config, lib *calibre.Adapter, store *appdb.Store, authSvc *
 			AdminHeader: cfg.ProxyAuth.AdminHeader,
 			AutoCreate:  cfg.ProxyAuth.AutoCreate,
 		},
-		limiter:  newRateLimiter(10, time.Minute),
-		meta:     metadata.NewClient(),
+		limiter: newRateLimiter(10, time.Minute),
+		meta:    metadata.NewClient(),
+		// Converted EPUBs are large and short-lived, so they share the cache
+		// volume rather than the container's root filesystem.
+		kindle:      kindle.NewManager(store, cfg.KindleKey, filepath.Join(cfg.CacheDir, "kindle")),
 		previews:    newPreviewStore(),
 		facets:      newFacetCache(),
 		recDebounce: map[int64]*time.Timer{},
@@ -73,9 +80,10 @@ func New(cfg *config.Config, lib *calibre.Adapter, store *appdb.Store, authSvc *
 	if lib != nil {
 		s.libPtr.Store(lib)
 	}
-	s.startPageIndex()            // resume page-count indexing if the filter is enabled
-	s.warmFacets()                // precompute the default author/tag lists in the background
-	s.startRecommendationWarm()   // warm the recommendation cache once after boot
+	s.kindle.ResetStaleJobs(context.Background()) // a restart orphans in-flight deliveries
+	s.startPageIndex()                            // resume page-count indexing if the filter is enabled
+	s.warmFacets()                                // precompute the default author/tag lists in the background
+	s.startRecommendationWarm()                   // warm the recommendation cache once after boot
 	return s
 }
 
@@ -144,6 +152,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/books/{id}/progress", s.handleGetProgress)
 			r.Put("/books/{id}/progress", s.handleSetProgress)
 			r.Delete("/books/{id}/progress", s.handleResetProgress)
+			r.Post("/books/{id}/kindle", s.handleSendToKindle)
 			r.Get("/books/{id}/views", s.handleBookViews)
 			r.Post("/books/{id}/views", s.handleRecordView)
 
@@ -152,6 +161,17 @@ func (s *Server) Router() http.Handler {
 			r.Get("/me/progress", s.handleMyProgress)
 			r.Get("/me/recommendations", s.handleRecommended)
 			r.Get("/me/shelf-membership", s.handleShelfMembership)
+
+			// Send to Kindle. Linking is per-account (each user's own Amazon
+			// device credential), so it lives under /me rather than /admin.
+			r.Get("/me/kindle", s.handleKindleStatus)
+			r.Put("/me/kindle", s.handleKindleSetDevice)
+			r.Delete("/me/kindle", s.handleKindleUnlink)
+			r.Post("/me/kindle/link", s.handleKindleLinkStart)
+			r.Post("/me/kindle/link/poll", s.handleKindleLinkPoll)
+			r.Get("/me/kindle/devices", s.handleKindleDevices)
+			r.Get("/me/kindle/jobs", s.handleKindleJobs)
+			r.Get("/kindle/jobs/{id}", s.handleKindleJob)
 
 			r.Get("/authors", s.handleAuthors)
 			r.Get("/series", s.handleSeries)

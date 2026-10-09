@@ -214,6 +214,20 @@ export const IconCheck = (p: IconProps) => (
   </svg>
 )
 
+export const IconCopy = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+  </svg>
+)
+
+export const IconExternal = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M14 4h6v6M20 4l-9 9" />
+    <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+  </svg>
+)
+
 export const IconFolder = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -271,5 +285,15 @@ export const IconFullscreen = (p: IconProps) => (
 export const IconFullscreenExit = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4" />
+  </svg>
+)
+
+// An e-reader with a document arriving in it — Send to Kindle.
+export const IconKindle = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
+    <path d="M12 7v7" />
+    <path d="M9.2 11.2 12 14l2.8-2.8" />
+    <path d="M9 17.5h6" />
   </svg>
 )

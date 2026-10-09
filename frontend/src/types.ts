@@ -13,6 +13,9 @@ export interface User {
   groupSeries: boolean // group volumes into series tiles
   showRecommended: boolean // show the home "Recommended for you" shelf
   showHistory: boolean // show the home "Continue reading" shelf
+  kindleLinked: boolean // an Amazon Send to Kindle credential is stored
+  kindleDevice: string // chosen delivery target serial ("" = every device)
+  kindleAccount: string // Amazon account holder's name, for confirmation
   createdAt: string
   canLogin?: boolean // admin list only: false when an LDAP user is outside the login group
 }
@@ -330,4 +333,53 @@ export interface BookUpdate {
   comments?: string
   identifiers?: Record<string, string>
   pubdate?: string
+}
+
+// --- Send to Kindle ---
+
+export interface KindleRegion {
+  code: string
+  label: string
+}
+
+/** A link in progress: the code to type at `url`. */
+export interface KindleLinkPrompt {
+  url: string
+  code: string
+  expiresAt: string
+  interval: number // seconds between polls
+}
+
+export interface KindleLinked {
+  account: { name: string; region: string }
+  devices: KindleDevice[] | null
+}
+
+export interface KindleStatus {
+  enabled: boolean // the server has an encryption key, so linking is possible
+  linked: boolean
+  account: string
+  device: string
+  regions: KindleRegion[] // Amazon marketplaces offered at link time
+  defaultRegion: string
+}
+
+export interface KindleDevice {
+  name: string
+  serial: string
+}
+
+export type KindleJobStatus = 'pending' | 'converting' | 'uploading' | 'done' | 'failed'
+
+export interface KindleJob {
+  id: number
+  bookId: number
+  title: string
+  status: KindleJobStatus
+  pagesDone: number
+  pagesTotal: number
+  bytes: number
+  error: string
+  createdAt: string
+  updatedAt: string
 }

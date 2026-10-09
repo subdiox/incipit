@@ -45,6 +45,82 @@ A 300k-book library is where listing queries either work or fall off a cliff, an
 - Rating is stored on Calibre's ×2 scale (4.5 stars → 9). Cover is downloaded from cmoa and re-encoded JPEG, overriding the CBZ first-page cover (falls back to it on failure).
 - Wired into upload via `handleAddBook` form fields `fetchMeta`/`genre`/`metaAdd`/`metaExclude`; a no-match still uploads (filename metadata) and sets the `X-Metadata-Matched: false` response header. Genres are served at `GET /api/metadata/genres`. The calibre-web-specific cover color-correction LUT was intentionally **not** ported (incipit does no ImageMagick transform).
 
+## Send to Kindle (`internal/kindle` + `internal/sendtokindle`)
+Delivers a book to a user's Kindle over Amazon's Send to Kindle service.
+`internal/sendtokindle` is our own clean-room client (no third-party dep); it
+replaced `github.com/cyrgim/stk`, whose desktop-only identity could not reach
+amazon.co.jp. **Unofficial and reverse-engineered** — Amazon publishes no API
+and can break this without notice. Treat a sudden wave of failures as that, not
+as a regression here. `internal/kindle` is the incipit-facing wrapper (manager,
+jobs, encryption, EPUB conversion); `internal/sendtokindle` is the protocol.
+- **One identity, two realms.** Every request presents the **Kindle for Android
+  app** (`deviceType A3VNNDO1I14V03`, read from the 8.157 Play build). A
+  `Marketplace` only says which realm the account lives in: `Global`
+  (`api.amazon.com`, code page `amazon.com/a/code`) or `Japan`
+  (`api.amazon.co.jp`, `amazon.co.jp/a/code`). Accounts do not cross realms — a
+  Japanese account does not exist on amazon.com — so the user must pick theirs.
+  Delivery (`kd.amazon.com/import/*`) and deregistration
+  (`firs-ta-g7g.amazon.com`) are shared; the signed credential says whose.
+- **Linking is by code, not by a browser redirect.** `NewCodePair` asks
+  `/auth/create/codepair` (the TV-style "enter this code" flow, carried by the
+  Android app's sign-in library) for a short public code and a secret private
+  code; the page shows the public code and polls `POST /me/kindle/link/poll`
+  while the user enters it on any device. `/auth/register` with
+  `auth_data.code_pair` then returns the Device Credential (ADP token + RSA
+  key). It answers **401 Unauthorized while the code is still waiting** and
+  **400 InvalidToken once it has lapsed** (600 s) — `codePairError` maps these
+  to `ErrPending` / `ErrCodeExpired`, and nothing else may be read as
+  "pending". `Manager.PollLink` answers polls inside Amazon's interval itself,
+  which also keeps two tabs from redeeming one code twice (two devices). The
+  private code stays server-side (`Manager.pending`, until the code expires).
+  An earlier PKCE sign-in with a pasted redirect URL was dropped for this: it
+  needed a different client identity per realm (the desktop app's on .com is
+  not registered on co.jp) and a copy-paste step on every link.
+- **Only `mac_dms` is requested at registration.** The Android app also asks for
+  a bearer token and website cookies, which reach the whole web account (orders,
+  payment); we never use them, so Amazon is not asked to mint them. The link UI
+  (`LinkScope` in `KindleLink.tsx`) tells users exactly this; keep its claims to
+  what is true of that credential.
+- The credential is stored **AES-256-GCM encrypted** in `users.kindle_cred`,
+  keyed by `kindle.key` under `ConfigDir` (generated on first run, 0600, never in
+  the repo or the image; `INCIPIT_KINDLE_KEY` overrides). Losing the key costs a
+  re-link.
+- **ADP request signing.** The `X-ADP-Request-Digest` is PKCS#1 v1.5 over a
+  **bare** SHA-256 digest (no ASN.1 DigestInfo prefix — `crypto.Hash(0)`, not
+  `crypto.SHA256`, or Amazon rejects it), signing
+  `method\npath\ndate\nbody\nadpToken`.
+- **Delivery must look like the app's share target, or Amazon silently drops
+  it.** `clientInfo.appName` is a fixed enum (`S2KAndroid`), not the package
+  name registration reports (`com.amazon.kindle` there; the enum rejects it with
+  HTTP 400). `documentMetadata.outputFormat` is `YJ` (KFX) for everything but
+  PDF — `MOBI` is the app's choice for web pages only, and an EPUB sent with it
+  is accepted and never arrives. `inputFormat` is the lowercase extension and
+  `crc32` the file's real CRC32. Success is `statusCode == 0` in the JSON, not
+  HTTP 200 alone.
+- **Kindle does not read CBZ**, so the conversion is the feature. `BuildEPUB`
+  writes an EPUB 3 with `rendition:layout=pre-paginated`, one SVG-wrapped page
+  per XHTML document sized to the page's own pixels, and
+  **`page-progression-direction="rtl"` on `<spine>`** — the attribute is valid
+  *only* there, never on `<package>`. That alone is not enough for Amazon:
+  the legacy `<meta name="primary-writing-mode" content="horizontal-rl">` /
+  `book-type=comic` pair is what its converter actually reads to pick the comic
+  presentation. Page order comes from `reader.Pages()` so the EPUB agrees with
+  the in-browser reader's natural sort.
+- **Already-sized JPEGs are copied through, not re-encoded** (`renderPage`
+  checks `image.DecodeConfig`, a header read). Re-encoding them was both slower
+  and *larger* — these archives are saved below the quality we would pick, so a
+  second generation only loses. Measured on a real 425-page volume: 5.7s/46 MB
+  re-encoding vs **231ms/33 MB** passing through.
+- **Amazon's upload limit is 200 MB.** `Manager.convert` rebuilds smaller when a
+  book overshoots, in two steps that deliberately sacrifice quality before
+  resolution (small lettering is what resolution buys): recompress at q72 at full
+  size, then 1200px + q70 + grayscale. Measured on a 132 MB/276-page book:
+  134 → 85.5 → 56.1 MB.
+- Deliveries run as goroutines capped at 2 (each saturates a core), with state in
+  `kindle_jobs` rather than memory so the UI can reattach after a reload;
+  `ResetStaleJobs` at boot fails whatever a restart orphaned. Sending is gated on
+  `can_download` — it takes the book off the server by another route.
+
 ## Auth (`internal/auth`)
 - Local: argon2id PHC-encoded hashes. Sessions: server-side tokens in `app.db`, httpOnly SameSite cookie.
 - **CSRF**: double-submit. Server sets a readable `incipit_csrf` cookie = HMAC(session-seed, secret); mutations must echo it in `X-CSRF-Token`. Enforced in `csrfProtect` for unsafe methods only.
