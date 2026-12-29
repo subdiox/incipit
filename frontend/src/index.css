@@ -148,3 +148,10 @@ textarea {
     rgba(125, 125, 140, 0) 100%
   );
 }
+
+/* Keep the stage, its tap targets and the toolbar in one coordinate space.
+   A browser that already reserves the system bars reports zero insets. */
+[data-reader] {
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+}

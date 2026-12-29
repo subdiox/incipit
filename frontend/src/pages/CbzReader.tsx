@@ -601,7 +601,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
         >
           <IconClose />
         </button>
-        <div className="pointer-events-auto rounded-full bg-black/40 px-4 py-1.5 text-sm font-medium text-slate-200 backdrop-blur">
+        <div className="pointer-events-auto min-w-0 truncate rounded-full bg-black/40 px-2 py-1.5 sm:px-4 text-sm font-medium text-slate-200 backdrop-blur">
           {pageLabel}
         </div>
         <div className="flex items-center gap-2">
@@ -777,7 +777,7 @@ function ReaderSettingsPanel({
 }) {
   const { t } = useI18n()
   return (
-    <div className="absolute right-3 top-16 z-40 w-72 animate-fade-in rounded-2xl border border-ink-700 bg-ink-900/95 p-4 text-slate-200 shadow-soft backdrop-blur">
+    <div className="absolute right-3 top-[calc(4rem+env(safe-area-inset-top))] z-40 max-h-[calc(100%-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-72 max-w-[calc(100%-1.5rem)] overflow-y-auto animate-fade-in rounded-2xl border border-ink-700 bg-ink-900/95 p-4 text-slate-200 shadow-soft backdrop-blur">
       <div className="space-y-4">
         <Field label={t('reader.binding')}>
           <Seg active={settings.direction === 'rtl'} onClick={() => onChange({ direction: 'rtl' })}>
