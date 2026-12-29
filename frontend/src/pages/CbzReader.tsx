@@ -41,7 +41,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
 
   const [settings, updateSettings] = useReaderSettings()
   const [page, setPage] = useState(0)
-  const [chromeVisible, setChromeVisible] = useState(true)
+  const [chromeVisible, setChromeVisible] = useState(settings.layout !== 'spread')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [loadedPages, setLoadedPages] = useState<Record<number, boolean>>({})
   const { active, button } = useReaderFullscreen()
@@ -513,11 +513,12 @@ export function CbzReader({ bookId }: { bookId: number }) {
   }, [settingsOpen])
 
   useEffect(() => {
-    revealChrome()
+    if (!settingsOpen && settings.layout === 'spread') setChromeVisible(false)
+    else revealChrome()
     return () => {
       if (hideChromeTimer.current) clearTimeout(hideChromeTimer.current)
     }
-  }, [revealChrome])
+  }, [revealChrome, settings.layout, settingsOpen])
 
   // Center tap toggles the UI chrome (and cancels any pending auto-hide).
   const toggleChrome = useCallback(() => {
@@ -580,13 +581,14 @@ export function CbzReader({ bookId }: { bookId: number }) {
       // Only a real mouse reveals chrome on move; touch taps must not (they would
       // fight the center-tap toggle via a synthesized mousemove).
       onPointerMove={(e) => {
-        if (e.pointerType === 'mouse') revealChrome()
+        if (e.pointerType === 'mouse' && settings.layout !== 'spread') revealChrome()
       }}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchCancel}
     >
+      <div className="reader-viewport absolute inset-0">
       {/* Top bar */}
       <div
         className={`pointer-events-none absolute inset-x-0 top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 py-3 transition-opacity duration-300 ${
@@ -634,7 +636,19 @@ export function CbzReader({ bookId }: { bookId: number }) {
             aria-label={t('reader.closeSettings')}
             onClick={() => setSettingsOpen(false)}
           />
-          <ReaderSettingsPanel settings={settings} onChange={updateSettings} />
+          <ReaderSettingsPanel
+            settings={settings}
+            onChange={(patch) => {
+              updateSettings(patch)
+              if (patch.layout !== 'spread') return
+              setSettingsOpen(false)
+              const root = containerRef.current
+              if (root && document.fullscreenEnabled && !document.fullscreenElement &&
+                  window.matchMedia('(pointer: coarse)').matches) {
+                void root.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
+              }
+            }}
+          />
         </>
       )}
 
@@ -761,6 +775,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
             style={{ left: `${(rtl ? 1 - (last + 1) / total : (last + 1) / total) * 100}%` }}
           />
         </div>
+      </div>
       </div>
     </div>
   )
