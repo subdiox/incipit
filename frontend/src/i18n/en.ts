@@ -272,8 +272,6 @@ export const en = {
   'books.choose': 'Choose Books in the share sheet.',
   'books.save': 'Save for Apple Books',
   'books.help': 'Open the saved file and choose Books from the share sheet.',
-  'reader.enterFullscreen': 'Enter fullscreen',
-  'reader.exitFullscreen': 'Exit fullscreen',
   'reader.closeSettings': 'Close settings',
   'reader.unsupported': 'This format can’t be read in the browser yet.',
   'reader.fontSmaller': 'Smaller text',

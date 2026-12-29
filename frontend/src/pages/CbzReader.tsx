@@ -1,4 +1,3 @@
-import { useReaderFullscreen } from '@/components/ReaderFullscreen'
 import {
   useCallback,
   useEffect,
@@ -44,7 +43,6 @@ export function CbzReader({ bookId }: { bookId: number }) {
   const [chromeVisible, setChromeVisible] = useState(settings.layout !== 'spread')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [loadedPages, setLoadedPages] = useState<Record<number, boolean>>({})
-  const { active, button } = useReaderFullscreen()
   const containerRef = useRef<HTMLDivElement>(null)
   const restoredRef = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -526,10 +524,6 @@ export function CbzReader({ bookId }: { bookId: number }) {
     setChromeVisible((v) => !v)
   }, [])
 
-  useEffect(() => {
-    if (active) setChromeVisible(false)
-  }, [active])
-
   // Display order: right-bound shows the higher page number on the left.
   const displayPages = rtl ? [...view].reverse() : view
 
@@ -588,7 +582,6 @@ export function CbzReader({ bookId }: { bookId: number }) {
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchCancel}
     >
-      <div className="reader-viewport absolute inset-0">
       {/* Top bar */}
       <div
         className={`pointer-events-none absolute inset-x-0 top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 py-3 transition-opacity duration-300 ${
@@ -607,7 +600,6 @@ export function CbzReader({ bookId }: { bookId: number }) {
           {pageLabel}
         </div>
         <div className="flex items-center gap-2">
-          {button}
           <button
             type="button"
             onClick={() => {
@@ -642,11 +634,6 @@ export function CbzReader({ bookId }: { bookId: number }) {
               updateSettings(patch)
               if (patch.layout !== 'spread') return
               setSettingsOpen(false)
-              const root = containerRef.current
-              if (root && document.fullscreenEnabled && !document.fullscreenElement &&
-                  window.matchMedia('(pointer: coarse)').matches) {
-                void root.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
-              }
             }}
           />
         </>
@@ -775,7 +762,6 @@ export function CbzReader({ bookId }: { bookId: number }) {
             style={{ left: `${(rtl ? 1 - (last + 1) / total : (last + 1) / total) * 100}%` }}
           />
         </div>
-      </div>
       </div>
     </div>
   )

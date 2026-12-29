@@ -18,7 +18,7 @@ the React SPA embedded, no Calibre binaries and no Node at runtime.
 
 - **Single static binary.** Pure-Go (CGO-free) build with the SPA embedded via `go:embed`; distroless image, tiny footprint.
 - **Calibre-compatible.** Reads and writes `metadata.db` directly, replicating Calibre's invariants — including the `title_sort` / `author_to_author_sort` / `uuid4` SQL functions its triggers depend on — and writes `metadata.opf` for round-trip safety. Your library stays portable.
-- **Three in-browser readers.** A purpose-built **CBZ** reader (single/spread pages, left/right binding, fit-width/height, fullscreen, keyboard/tap/swipe, a draggable seek bar, per-user progress that resumes where you left off), an **EPUB** reader (paginated, adjustable text size, built on a vendored foliate-js — no CDN), and a **PDF** viewer. Nothing is converted or unpacked ahead of time.
+- **Three in-browser readers.** A purpose-built **CBZ** reader (single/spread pages, left/right binding, fit-width/height, keyboard/tap/swipe, a draggable seek bar, per-user progress that resumes where you left off), an **EPUB** reader (paginated, adjustable text size, built on a vendored foliate-js — no CDN), and a **PDF** viewer. Nothing is converted or unpacked ahead of time.
 - **Fast at scale.** Server-side full-text search across every field, gzipped API responses, and server-side tag/author search that stays instant on libraries with 100k+ tags.
 - **Metadata enrichment.** Fills a book's authors, publisher, pubdate, description, tags, rating and official cover by scraping コミックシーモア (cmoa.jp) from the (file)name — on upload or on demand.
 - **Organize.** Admin-defined **collections** (saved tag filters shown under Library), per-user **shelves** (with a built-in Favorites shelf), and an optional home-library base filter.
@@ -73,7 +73,7 @@ EPUB if the book has several.
   on disk keyed by `(path, entry, width, mtime)`. The page list is cached in
   `app.db` and invalidated by the CBZ's mtime/size.
 - Reading UI: single or two-page **spread**, left/right **binding direction**
-  (manga vs. western), fit-width / fit-height, fullscreen, keyboard / tap-zone /
+  (manga vs. western), fit-width / fit-height, keyboard / tap-zone /
   swipe navigation, and a **draggable progress bar** to jump to any page.
 - **Per-user reading progress** is saved as you read, so the book reopens where
   you stopped and feeds the "Continue reading" shelf.
