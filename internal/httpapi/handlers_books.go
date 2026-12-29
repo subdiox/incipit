@@ -15,6 +15,7 @@ import (
 
 	"incipit/internal/appdb"
 	"incipit/internal/calibre"
+	"incipit/internal/kindle"
 	"incipit/internal/reader"
 )
 
@@ -358,7 +359,8 @@ func (s *Server) handleThumbnail(w http.ResponseWriter, r *http.Request) {
 	writeError(w, http.StatusNotFound, "no thumbnail")
 }
 
-// handleDownload streams the original CBZ file as an attachment.
+var appleConversions = make(chan struct{}, 2)
+
 func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	if u == nil || !u.CanDownload {
@@ -369,7 +371,45 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	path, format, err := s.resolvePrimaryFile(b)
+	var path, format string
+	var err error
+	if r.URL.Query().Get("target") == "books" {
+		w.Header().Set("Cache-Control", "private, no-store")
+		for _, preferred := range []string{"CBZ", "EPUB", "PDF"} {
+			for _, f := range b.Formats {
+				if strings.EqualFold(f.Format, preferred) {
+					path, format = filepath.Join(s.lib().BookFolder(b), f.FormatFile()), preferred
+					break
+				}
+			}
+			if path != "" {
+				break
+			}
+		}
+		if path == "" {
+			writeError(w, http.StatusNotFound, "no compatible format")
+			return
+		}
+		if format == "CBZ" {
+			select {
+			case appleConversions <- struct{}{}:
+				defer func() { <-appleConversions }()
+			default:
+				writeError(w, http.StatusTooManyRequests, "conversion busy")
+				return
+			}
+			result, buildErr := kindle.BuildEPUB(path, "", kindle.Options{Title: b.Title, Author: authorNames(b), Language: firstLanguage(b), MaxDim: -1})
+			if buildErr != nil {
+				writeError(w, http.StatusUnprocessableEntity, "cannot convert comic")
+				return
+			}
+			defer os.Remove(result.Path)
+			path, format = result.Path, "EPUB"
+		}
+	} else {
+		path, format, err = s.resolvePrimaryFile(b)
+	}
+
 	if err != nil {
 		writeError(w, http.StatusNotFound, "no downloadable file")
 		return

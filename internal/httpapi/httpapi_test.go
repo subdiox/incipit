@@ -608,3 +608,50 @@ func shelfPath(id int64, suffix string) string {
 func shelfBookPath(shelfID, bookID int64) string {
 	return "/api/shelves/" + strconv.FormatInt(shelfID, 10) + "/books/" + strconv.FormatInt(bookID, 10)
 }
+
+func TestAppleBooksExport(t *testing.T) {
+	h := newHarness(t)
+	h.postJSON("/api/setup", credentials{Username: "admin", Password: "supersecret"}).Body.Close()
+	var b calibre.Book
+	decodeBody(t, h.uploadCBZ("Manga", makeCBZBytes(t, 3)), &b)
+	url := "/api/books/" + strconv.FormatInt(b.ID, 10) + "/file?target=books"
+	res := h.do(http.MethodGet, url, nil, "")
+	defer res.Body.Close()
+	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "application/epub+zip" {
+		t.Fatalf("export: %s %v", res.Status, res.Header)
+	}
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, entry := range z.File {
+		if strings.HasSuffix(entry.Name, ".opf") {
+			f, err := entry.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			opf, err := io.ReadAll(f)
+			f.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			found = bytes.Contains(opf, []byte(`page-progression-direction="rtl"`)) && bytes.Contains(opf, []byte("pre-paginated"))
+		}
+	}
+	if !found {
+		t.Fatal("missing fixed-layout RTL spine")
+	}
+	h.postJSON("/api/admin/users", createUserBody{Username: "reader", Password: "readerpass"}).Body.Close()
+	h.do(http.MethodPost, "/api/auth/logout", nil, "").Body.Close()
+	h.postJSON("/api/auth/login", credentials{Username: "reader", Password: "readerpass"}).Body.Close()
+	denied := h.do(http.MethodGet, url, nil, "")
+	defer denied.Body.Close()
+	if denied.StatusCode != 403 {
+		t.Fatalf("expected 403, got %s", denied.Status)
+	}
+}

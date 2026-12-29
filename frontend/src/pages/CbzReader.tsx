@@ -1,3 +1,4 @@
+import { useReaderFullscreen } from '@/components/ReaderFullscreen'
 import {
   useCallback,
   useEffect,
@@ -25,8 +26,6 @@ import {
   IconClose,
   IconFitHeight,
   IconFitWidth,
-  IconFullscreen,
-  IconFullscreenExit,
   IconSettings,
   IconSinglePage,
   IconSpread,
@@ -45,7 +44,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
   const [chromeVisible, setChromeVisible] = useState(true)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [loadedPages, setLoadedPages] = useState<Record<number, boolean>>({})
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  const { active, button } = useReaderFullscreen()
   const containerRef = useRef<HTMLDivElement>(null)
   const restoredRef = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -526,23 +525,9 @@ export function CbzReader({ bookId }: { bookId: number }) {
     setChromeVisible((v) => !v)
   }, [])
 
-  // Fullscreen mode. Track the browser's fullscreen state so the button icon and
-  // ours stay in sync even when the user exits via Esc.
   useEffect(() => {
-    const sync = () => setIsFullscreen(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', sync)
-    return () => document.removeEventListener('fullscreenchange', sync)
-  }, [])
-
-  const fullscreenSupported =
-    typeof document !== 'undefined' && !!document.fullscreenEnabled
-  const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen?.().catch(() => {})
-    } else {
-      containerRef.current?.requestFullscreen?.().catch(() => {})
-    }
-  }, [])
+    if (active) setChromeVisible(false)
+  }, [active])
 
   // Display order: right-bound shows the higher page number on the left.
   const displayPages = rtl ? [...view].reverse() : view
@@ -583,6 +568,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
 
   return (
     <div
+      data-reader
       ref={containerRef}
       // fixed inset-0 pins the reader to the actual viewport (not 100vh, which
       // drifts under the mobile URL bar); touch-none + overscroll-none stop the
@@ -603,8 +589,8 @@ export function CbzReader({ bookId }: { bookId: number }) {
     >
       {/* Top bar */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 py-3 transition-opacity duration-300 ${
-          chromeVisible ? 'opacity-100' : 'opacity-0'
+        className={`pointer-events-none absolute inset-x-0 top-[env(safe-area-inset-top)] z-20 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-4 py-3 transition-opacity duration-300 ${
+          chromeVisible ? 'opacity-100' : 'invisible opacity-0'
         }`}
       >
         <button
@@ -619,17 +605,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
           {pageLabel}
         </div>
         <div className="flex items-center gap-2">
-          {fullscreenSupported && (
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="pointer-events-auto rounded-lg bg-black/40 p-2 text-slate-200 backdrop-blur transition-colors hover:bg-black/70 hover:text-white"
-              aria-label={isFullscreen ? t('reader.exitFullscreen') : t('reader.enterFullscreen')}
-              title={isFullscreen ? t('reader.exitFullscreen') : t('reader.enterFullscreen')}
-            >
-              {isFullscreen ? <IconFullscreenExit /> : <IconFullscreen />}
-            </button>
-          )}
+          {button}
           <button
             type="button"
             onClick={() => {
@@ -768,7 +744,7 @@ export function CbzReader({ bookId }: { bookId: number }) {
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={last + 1}
-        className={`absolute inset-x-0 bottom-0 z-30 flex h-6 touch-none items-end transition-opacity duration-300 ${
+        className={`absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] z-30 flex h-6 touch-none items-end transition-opacity duration-300 ${
           chromeVisible ? 'cursor-pointer opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >

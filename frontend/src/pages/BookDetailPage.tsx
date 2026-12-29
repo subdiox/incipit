@@ -1,3 +1,4 @@
+import { AppleBooks } from '@/components/AppleBooks'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -449,6 +450,7 @@ export function BookDetailPage() {
               </a>
             )}
 
+            {user?.canDownload && readable && <AppleBooks key={book.id} book={book} />}
             {user?.canDownload && downloadable && (
               <button type="button" className="btn-secondary w-full" onClick={() => setSendingToKindle(true)}>
                 <IconKindle width={18} height={18} />

@@ -267,6 +267,12 @@ export const ja: Record<TranslationKey, string> = {
   'reader.closeReader': 'リーダーを閉じる',
   'reader.toggleUi': 'UIの表示/非表示',
   'reader.seek': 'ページを移動',
+  'books.send': 'Apple Booksに送る',
+  'books.busy': '準備中…',
+  'books.share': '共有する',
+  'books.choose': '共有先で「ブック」を選んでください。',
+  'books.save': 'Apple Books用に保存',
+  'books.help': '保存したファイルを開き、共有先で「ブック」を選んでください。',
   'reader.enterFullscreen': 'フルスクリーン',
   'reader.exitFullscreen': 'フルスクリーン解除',
   'reader.closeSettings': '設定を閉じる',
@@ -547,4 +553,3 @@ export const ja: Record<TranslationKey, string> = {
   'kindle.unlinkFailed': '連携解除に失敗しました: {{error}}',
   'kindle.sendFailed': '送信を開始できませんでした: {{error}}',
 }
-
