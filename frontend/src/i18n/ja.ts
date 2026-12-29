@@ -273,6 +273,8 @@ export const ja: Record<TranslationKey, string> = {
   'books.choose': '共有先で「ブック」を選んでください。',
   'books.save': 'Apple Books用に保存',
   'books.help': '保存したファイルを開き、共有先で「ブック」を選んでください。',
+  'reader.enterFullscreen': 'フルスクリーン',
+  'reader.exitFullscreen': 'フルスクリーン解除',
   'reader.closeSettings': '設定を閉じる',
   'reader.unsupported': 'この形式はまだブラウザで読めません。',
   'reader.fontSmaller': '文字を小さく',

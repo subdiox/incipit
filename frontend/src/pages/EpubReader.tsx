@@ -1,3 +1,4 @@
+import { useReaderFullscreen } from '@/components/ReaderFullscreen'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mediaUrl } from '@/lib/api'
 import { useI18n } from '@/i18n'
@@ -38,6 +39,7 @@ const themeCSS = (fontPercent: number) => `
 `
 
 export function EpubReader({ bookId, title }: { bookId: number; title: string }) {
+  const { active, button } = useReaderFullscreen()
   const close = useCloseReader(bookId)
   const { t } = useI18n()
   const hostRef = useRef<HTMLDivElement>(null)
@@ -204,35 +206,42 @@ export function EpubReader({ bookId, title }: { bookId: number; title: string })
 
   return (
     <div data-reader className="dark fixed inset-0 flex flex-col overflow-hidden overscroll-none bg-ink-950">
-      <div className="flex items-center gap-3 border-b border-ink-800 bg-ink-900 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
-        <button
-          type="button"
-          onClick={close}
-          aria-label={t('reader.closeReader')}
-          className="rounded-lg p-2 text-slate-200 transition-colors hover:bg-ink-700 hover:text-white"
-        >
-          <IconClose />
-        </button>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-200">{title}</p>
-        <span className="text-xs tabular-nums text-slate-500">{percent}%</span>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => changeFont(-10)}
-            aria-label={t('reader.fontSmaller')}
-            className="rounded-lg px-2 py-1 text-xs font-medium text-slate-300 hover:bg-ink-700 hover:text-white"
-          >
-            A-
-          </button>
-          <button
-            type="button"
-            onClick={() => changeFont(10)}
-            aria-label={t('reader.fontLarger')}
-            className="rounded-lg px-2 py-1 text-base font-medium text-slate-300 hover:bg-ink-700 hover:text-white"
-          >
-            A+
-          </button>
-        </div>
+      <div className={active
+        ? 'absolute right-2 top-[calc(env(safe-area-inset-top)+0.5rem)] z-30 opacity-60 hover:opacity-100'
+        : 'flex items-center gap-3 border-b border-ink-800 bg-ink-900 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]'}>
+        {!active && (
+          <>
+            <button
+              type="button"
+              onClick={close}
+              aria-label={t('reader.closeReader')}
+              className="rounded-lg p-2 text-slate-200 transition-colors hover:bg-ink-700 hover:text-white"
+            >
+              <IconClose />
+            </button>
+            <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-200">{title}</p>
+            <span className="text-xs tabular-nums text-slate-500">{percent}%</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => changeFont(-10)}
+                aria-label={t('reader.fontSmaller')}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-slate-300 hover:bg-ink-700 hover:text-white"
+              >
+                A-
+              </button>
+              <button
+                type="button"
+                onClick={() => changeFont(10)}
+                aria-label={t('reader.fontLarger')}
+                className="rounded-lg px-2 py-1 text-base font-medium text-slate-300 hover:bg-ink-700 hover:text-white"
+              >
+                A+
+              </button>
+            </div>
+          </>
+        )}
+        {button}
       </div>
 
       <div className="relative flex-1">
