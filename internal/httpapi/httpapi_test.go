@@ -166,6 +166,28 @@ func (h *harness) uploadCBZ(title string, data []byte) *http.Response {
 	return h.do(http.MethodPost, "/api/books", &body, mw.FormDataContentType())
 }
 
+func TestUILanguagePreferences(t *testing.T) {
+	h := newHarness(t)
+	h.postJSON("/api/setup", credentials{Username: "admin", Password: "supersecret"}).Body.Close()
+	for _, tag := range []string{"en", "ja", "zh-Hant", "zh-Hans", "ko", "fr", "es", "de", "pt-BR", "it", "id", "th", "ru", ""} {
+		resp := h.putJSON("/api/auth/me", map[string]string{"language": " " + strings.ToUpper(tag) + " "})
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("setting %q: HTTP %d", tag, resp.StatusCode)
+		}
+		var me appdb.User
+		decodeBody(t, h.do(http.MethodGet, "/api/auth/me", nil, ""), &me)
+		if me.Language != tag {
+			t.Fatalf("saved %q, want %q", me.Language, tag)
+		}
+	}
+	resp := h.putJSON("/api/auth/me", map[string]string{"language": "invalid"})
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("unsupported language: HTTP %d", resp.StatusCode)
+	}
+}
+
 func TestFullAPIFlow(t *testing.T) {
 	h := newHarness(t)
 
@@ -210,6 +232,14 @@ func TestFullAPIFlow(t *testing.T) {
 	decodeBody(t, h.do(http.MethodGet, "/api/books?sort=title", nil, ""), &list)
 	if list.Total != 1 {
 		t.Fatalf("list total = %d", list.Total)
+	}
+	decodeBody(t, h.do(http.MethodGet, "/api/books?format=cbz&search=First&limit=1", nil, ""), &list)
+	if list.Total != 1 || len(list.Books) != 1 || list.Books[0].ID != book.ID {
+		t.Fatalf("CBZ filter did not return the uploaded comic: %+v", list)
+	}
+	decodeBody(t, h.do(http.MethodGet, "/api/books?format=EPUB", nil, ""), &list)
+	if list.Total != 0 || len(list.Books) != 0 {
+		t.Fatalf("EPUB filter included a CBZ: %+v", list)
 	}
 
 	// 6. Page list + page rendering.

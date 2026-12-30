@@ -1,16 +1,19 @@
-.PHONY: all build frontend test test-go vet run seed docker clean tidy
+.PHONY: all build web frontend test test-go vet run seed docker clean tidy
 
 BINARY := incipit
 
-all: frontend build
+all: web build
 
-## Build the Go binary (expects web/dist to exist; run `make frontend` first).
+## Build the Go binary (expects web/dist to exist; run `make web` first).
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/incipit
 
 ## Build the frontend SPA into web/dist.
-frontend:
-	cd frontend && npm install && npm run build
+web:
+	cd web && npm ci && npm run build
+
+# Keep existing build scripts working.
+frontend: web
 
 ## Run the full headless test suite.
 test: test-go

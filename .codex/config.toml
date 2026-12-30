@@ -1,0 +1,5 @@
+[mcp_servers.xcodebuildmcp]
+command = "./ios/scripts/duo"
+args = ["mcp"]
+startup_timeout_sec = 60
+tool_timeout_sec = 300

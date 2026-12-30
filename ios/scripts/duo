@@ -1,0 +1,82 @@
+#!/bin/zsh
+set -euo pipefail
+
+cd "${0:A:h:h}"
+action=${1:-build}
+case "$action" in
+  project|build|reader|preview|test|mcp) ;;
+  *) echo "Usage: $0 [project|build|reader|preview|test|mcp]" >&2; exit 2 ;;
+esac
+
+# Respect xcode-select and explicit overrides. Some Macs only select CommandLineTools.
+if [[ -z ${DEVELOPER_DIR:-} && ! -x "$(xcode-select -p)/usr/bin/xcodebuild" ]]; then
+  candidates=(/Applications/Xcode*.app/Contents/Developer/usr/bin/xcodebuild(NnOn))
+  if (( ! ${#candidates} )); then
+    echo "Xcode 27.1 以降をインストールするか DEVELOPER_DIR を指定してください。" >&2
+    exit 1
+  fi
+  export DEVELOPER_DIR=${candidates[1]:h:h:h}
+fi
+
+# Generate the shared scheme and Info.plist before Xcode (or its MCP server)
+# opens the project. Keep stdout free for the MCP protocol.
+if ! command -v xcodegen >/dev/null; then
+  echo "XcodeGen が必要です。brew install xcodegen でインストールしてください。" >&2
+  exit 1
+fi
+export INCIPIT_DEVELOPMENT_TEAM=${INCIPIT_DEVELOPMENT_TEAM:-}
+generator=(xcodegen generate --spec project.yml)
+if [[ -f Incipit.xcodeproj/project.pbxproj && -f Incipit/Info.plist ]]; then
+  generator+=(--use-cache)
+fi
+"${generator[@]}" >&2
+if [[ "$action" == project ]]; then
+  exit 0
+fi
+
+if [[ "$action" == mcp ]]; then
+  cd ..
+  exec npx --yes xcodebuildmcp@2.7.0 mcp
+fi
+
+name="Incipit • iPhone Duo"
+udid=$(xcrun simctl list devices available | awk -F '[()]' -v name="$name" '
+  $1 == "    " name " " { id = $2 } END { print id }')
+if [[ -z "$udid" ]]; then
+  udid=$(xcrun simctl create "$name" com.apple.CoreSimulator.SimDeviceType.iPhone-Duo)
+fi
+echo "$name  ·  $action"
+xcrun simctl bootstatus "$udid" -b > /dev/null
+
+derived="$PWD/build/DerivedData"
+buildArgs=(-project Incipit.xcodeproj -scheme Incipit -configuration Debug
+         -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$derived")
+if [[ "$action" == test ]]; then
+  xcodebuild "${buildArgs[@]}" -quiet -parallel-testing-enabled NO test
+  results=("$derived"/Logs/Test/*.xcresult(om[1]))
+  xcrun xcresulttool get test-results summary --path "$results[1]" |
+    jq -r '"成功 \(.passedTests) 件   失敗 \(.failedTests) 件   スキップ \(.skippedTests) 件"'
+  exit
+fi
+
+xcodebuild "${buildArgs[@]}" -quiet build
+xcrun simctl install "$udid" "$derived/Build/Products/Debug-iphonesimulator/Incipit.app"
+args=()
+if [[ "$action" != build ]]; then
+  args=(-IncipitReaderPreview)
+fi
+xcrun simctl launch --terminate-running-process "$udid" com.subdiox.Incipit "${args[@]}"
+if [[ "$action" != preview ]]; then
+  open "devices:///manage/select?id=$udid"
+  exit
+fi
+
+# Only mirror this project's simulator on localhost, for the life of the action.
+mirror=(npx --yes serve-sim@0.1.51)
+cleanup_preview() {
+  "${mirror[@]}" --kill "$udid" >/dev/null 2>&1 || true
+}
+trap cleanup_preview EXIT
+trap 'exit 130' INT TERM HUP
+cleanup_preview
+"${mirror[@]}" --host 127.0.0.1 --fit --panes none "$udid"

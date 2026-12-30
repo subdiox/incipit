@@ -103,6 +103,7 @@ type ListOptions struct {
 	ExcludeTagIDs []int64 // a book carrying ANY of these is excluded (NOT EXISTS)
 	PublisherID   int64
 	Language      string
+	Format        string // e.g. CBZ; match before counting and pagination
 }
 
 // ListResult is a page of books plus the total matching count.
@@ -182,6 +183,10 @@ func (a *Adapter) buildFilters(opts ListOptions) (string, []any) {
 	var clauses []string
 	var args []any
 
+	if format := strings.TrimSpace(opts.Format); format != "" {
+		clauses = append(clauses, "b.id IN (SELECT book FROM data WHERE format = ? COLLATE NOCASE)")
+		args = append(args, format)
+	}
 	if s := strings.TrimSpace(opts.Search); s != "" {
 		like := "%" + s + "%"
 		// Search across every user-visible field: title, author, series (name +

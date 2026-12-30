@@ -1,0 +1,10 @@
+# XcodeGen outputs
+*.xcodeproj/
+*.xcworkspace/
+/Incipit/Info.plist
+
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcresult

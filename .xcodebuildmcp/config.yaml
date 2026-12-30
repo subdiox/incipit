@@ -1,0 +1,9 @@
+schemaVersion: 1
+enabledWorkflows: [simulator, project-discovery, ui-automation, debugging, logging]
+sessionDefaults:
+  projectPath: ./ios/Incipit.xcodeproj
+  scheme: Incipit
+  configuration: Debug
+  bundleId: com.subdiox.Incipit
+  simulatorName: "Incipit • iPhone Duo"
+  derivedDataPath: ./ios/build/DerivedData

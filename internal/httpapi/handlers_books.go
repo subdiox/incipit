@@ -47,6 +47,7 @@ func (s *Server) handleListBooks(w http.ResponseWriter, r *http.Request) {
 		ExcludeTagIDs: atoi64s(q["notTag"]), // repeated ?notTag= → exclude (NOT) filter
 		PublisherID:   atoi64(q.Get("publisher")),
 		Language:      q.Get("language"),
+		Format:        q.Get("format"),
 		Limit:         atoi(q.Get("limit")),
 		Offset:        atoi(q.Get("offset")),
 	}

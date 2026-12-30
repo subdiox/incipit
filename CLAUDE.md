@@ -6,7 +6,7 @@ with in-browser readers for EPUB and PDF too; any format can be stored/served.
 Clean-room reimplementation (MIT) — reads the Calibre *format*, not its source.
 
 ## Architecture
-- **Single container**: Go binary with the React SPA embedded via `web/embed.go` (`//go:embed all:dist`). No Node at runtime.
+- **Single container**: Go binary with the React SPA embedded via `web/web.go` (`//go:embed all:dist`). No Node at runtime.
 - **Two separate SQLite databases — never mix them**:
   - `metadata.db` (Calibre's, under `INCIPIT_LIBRARY`): the portable library. Accessed by `internal/calibre`. **Never run schema migrations against it.**
   - `app.db` (under `INCIPIT_CONFIG`): Incipit's own state (users, sessions, shelves, reading progress, CBZ page-list cache). Owned by `internal/appdb`, has its own migrator.
@@ -130,7 +130,7 @@ jobs, encryption, EPUB conversion); `internal/sendtokindle` is the protocol.
 ## Testing
 - No Calibre CLI in this environment, so round-trip is verified against the embedded clean-room schema fixture (`go test ./internal/calibre` adds/edits/deletes and checks folders, files, OPF, cascade).
 - `internal/httpapi/httpapi_test.go` is a full-stack httptest run (setup → login → multipart CBZ upload w/ auto cover → list → page render → progress → edit → shelves → admin → OPDS → CSRF/auth enforcement).
-- Headless gate: `make test` == `go test ./...`. Frontend gate: `npm run build` + `go build ./...` (embed must compile).
+- Headless gate: `make test` == `go test ./...`. Frontend gate: `npm --prefix web run build` + `go build ./...` (embed must compile).
 
 ## Conventions
 - Swift/Apple notes do NOT apply here (this is a Go + TS web project).

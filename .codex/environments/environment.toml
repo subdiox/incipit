@@ -1,0 +1,25 @@
+version = 1
+name = "Incipit"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Build"
+icon = "run"
+command = "./ios/scripts/duo build"
+
+[[actions]]
+name = "Reader"
+icon = "run"
+command = "./ios/scripts/duo reader"
+
+[[actions]]
+name = "Live Preview"
+icon = "run"
+command = "./ios/scripts/duo preview"
+
+[[actions]]
+name = "Test"
+icon = "test"
+command = "./ios/scripts/duo test"

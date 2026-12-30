@@ -24,7 +24,7 @@ the React SPA embedded, no Calibre binaries and no Node at runtime.
 - **Organize.** Admin-defined **collections** (saved tag filters shown under Library), per-user **shelves** (with a built-in Favorites shelf), and an optional home-library base filter.
 - **OPDS 1.2** catalog (+ OPDS-PSE page streaming) for external reader apps.
 - **Auth:** local accounts (argon2id), LDAP, and reverse-proxy header auth — pluggable — with per-user download/upload/edit/admin permissions.
-- **Bilingual UI:** English and Japanese.
+- **Interface languages** include English, Japanese, Traditional and Simplified Chinese, Korean, French, Spanish, German, Brazilian Portuguese, Italian, Indonesian, Thai and Russian. The web app follows the browser until you select a language at sign-in or in Account. The iOS app uses the language selected in iOS Settings. Both fall back to English. Book metadata and custom server labels retain their original text.
 
 ## Architecture
 
@@ -60,6 +60,9 @@ binary CGO-free and lets it run on a distroless `static` image.
 - Adding/editing a book creates the `Author/Title (id)/` folder, writes the file, `cover.jpg`, and `metadata.opf`, and **moves/renames** files when the title or author changes (with filesystem rollback if the transaction fails).
 
 ## Readers
+
+The [native iOS app](ios/README.md) streams CBZ comics, shares progress with
+the web reader and adapts between single pages and spreads on iPhone Duo.
 
 Opening a book picks the reader that matches its format — CBZ, then PDF, then
 EPUB if the book has several.
@@ -180,8 +183,13 @@ env vars just seed the initial values on first run.
 
 ## Development
 
+`web/` contains the React source, its static files in `public/` and the Go
+handler in `web.go`. Vite builds the site in `web/dist/`. Edit the source
+files and rebuild the site before compiling the Go binary. The native iOS
+client lives in [ios/](ios/README.md).
+
 ```bash
-make frontend     # build the SPA into web/dist
+make web          # build the SPA into web/dist (make frontend is an alias)
 make build        # build the static Go binary (embeds web/dist)
 make run          # run against ./config (library path via first-run setup or INCIPIT_LIBRARY)
 make test         # full headless test suite (go test ./...)
@@ -193,7 +201,7 @@ make docker       # build the single-container image
 Frontend dev server (proxies `/api` to a locally running `incipit`):
 
 ```bash
-cd frontend && npm install && npm run dev
+cd web && npm ci && npm run dev
 ```
 
 ### Testing
@@ -204,8 +212,9 @@ cd frontend && npm install && npm run dev
 - `internal/httpapi` is a full-stack `httptest` run: setup → login → multipart
   CBZ upload with auto-cover → list → page render → progress → edit → shelves →
   collections → admin → OPDS → CSRF/auth enforcement.
-- Gate: `make test` == `go test ./...`; the frontend gate is `npm run build`
-  followed by `go build ./...` (the embed must compile).
+- Run `make test` for the Go tests. Use `make web` followed by `go build ./...`
+  to verify the embedded site. Run `npm --prefix web run test:i18n` with Node 22.6+
+  to check the web and iOS translations.
 
 ## Supported formats
 

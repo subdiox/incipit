@@ -167,6 +167,13 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, currentUser(r))
 }
 
+// Only persist canonical tags understood by the clients. Empty follows the browser.
+var uiLanguages = map[string]string{
+	"": "", "en": "en", "ja": "ja", "zh-hant": "zh-Hant", "zh-hans": "zh-Hans",
+	"ko": "ko", "fr": "fr", "es": "es", "de": "de", "pt-br": "pt-BR",
+	"it": "it", "id": "id", "th": "th", "ru": "ru",
+}
+
 // updateMeBody holds the self-service account fields a user may change.
 type updateMeBody struct {
 	Language        *string `json:"language"`
@@ -198,8 +205,8 @@ func (s *Server) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Language != nil {
-		lang := strings.ToLower(strings.TrimSpace(*body.Language))
-		if lang != "en" && lang != "ja" {
+		lang, ok := uiLanguages[strings.ToLower(strings.TrimSpace(*body.Language))]
+		if !ok {
 			writeError(w, http.StatusBadRequest, "unsupported language")
 			return
 		}

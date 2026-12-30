@@ -2,17 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- Standalone (Add to Home Screen) web app. black-translucent makes the iOS
-         status bar transparent so page content renders *under* it — combined with
-         viewport-fit=cover and the header's env(safe-area-inset-top) padding, the
-         library scrolls edge-to-edge into the top safe area. (In a plain Safari
-         tab iOS reserves the status bar, so this only takes effect once the site
-         is launched from the Home Screen.) -->
+    <!-- Keep the standalone viewport clear of system bars, including the
+         side-mounted status bar on iPhone Duo. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=contain" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Incipit" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/book-192.png" />
+    <meta name="theme-color" content="#101827" />
     <title>Incipit</title>
     <script>
       // Apply the saved/system theme before paint to avoid a flash.
@@ -26,8 +25,8 @@
         }
       })()
     </script>
-    <script type="module" crossorigin src="/assets/index-DUmdIT56.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DVgNL5JH.css">
+    <script type="module" crossorigin src="/assets/index-DP9Hu1Te.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-ChI9WQb-.css">
   </head>
   <body>
     <div id="root"></div>
