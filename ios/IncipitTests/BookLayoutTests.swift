@@ -78,8 +78,7 @@ struct BookLayoutTests {
     @MainActor @Test func curlCanExtendIntoMarginsWithoutAcceptingTouchesThere() throws {
         let layout = BookLayout(count: 7, spread: false, rightBound: true, coverAlone: true)
         let pages = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal)
-        let host = BookZoomController(pages: pages, layout: layout, model: ReaderModel(book: .sample, client: nil),
-                                      reduceMotion: false)
+        let host = BookZoomController(pages: pages, layout: layout, model: ReaderModel(book: .sample, client: nil))
         host.loadViewIfNeeded()
         let paper = try #require(pages.viewIfLoaded)
         #expect(!paper.clipsToBounds)

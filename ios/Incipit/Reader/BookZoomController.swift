@@ -5,7 +5,6 @@ final class BookZoomController: UIViewController, UIScrollViewDelegate {
     let pages: UIPageViewController
     private let layout: BookLayout
     private let model: ReaderModel
-    private let reduceMotion: Bool
     private let canvas = UIScrollView()
     private let book = UIView()
     private var neighbor: LeafController?
@@ -20,11 +19,10 @@ final class BookZoomController: UIViewController, UIScrollViewDelegate {
     }
     var zoomed: Bool { canvas.isZooming || abs(canvas.zoomScale - 1) > 0.001 }
 
-    init(pages: UIPageViewController, layout: BookLayout, model: ReaderModel, reduceMotion: Bool) {
+    init(pages: UIPageViewController, layout: BookLayout, model: ReaderModel) {
         self.pages = pages
         self.layout = layout
         self.model = model
-        self.reduceMotion = reduceMotion
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -83,8 +81,9 @@ final class BookZoomController: UIViewController, UIScrollViewDelegate {
     func toggleZoom(at tap: UITapGestureRecognizer) {
         guard !turning else { return }
         model.controls = false
+        let animated = !UIAccessibility.isReduceMotionEnabled
         if zoomed {
-            canvas.setZoomScale(1, animated: !reduceMotion)
+            canvas.setZoomScale(1, animated: animated)
         } else if layout.overview {
             selectPage(at: tap.location(in: book).x)
         } else {
@@ -92,7 +91,7 @@ final class BookZoomController: UIViewController, UIScrollViewDelegate {
             let size = CGSize(width: canvas.bounds.width / 2.5, height: canvas.bounds.height / 2.5)
             let target = CGRect(x: focus.x - size.width / 2, y: focus.y - size.height / 2,
                                 width: size.width, height: size.height)
-            canvas.zoom(to: target, animated: !reduceMotion)
+            canvas.zoom(to: target, animated: animated)
         }
     }
 
@@ -140,8 +139,9 @@ final class BookZoomController: UIViewController, UIScrollViewDelegate {
             let showPair = startedAtRest && scale <= 0.8
             let target: CGFloat = showPair ? 0.5 : 1
             if abs(scale - target) > 0.001 {
-                scrollView.setZoomScale(target, animated: !reduceMotion)
-                if !reduceMotion { return }
+                let animated = !UIAccessibility.isReduceMotionEnabled
+                scrollView.setZoomScale(target, animated: animated)
+                if animated { return }
             }
             if showPair { model.showingOverview = true }
         } else if layout.overview && scale >= 1.7 {

@@ -4,7 +4,6 @@ struct CurlReader: UIViewControllerRepresentable {
     let model: ReaderModel
     let layout: BookLayout
     let page: Int
-    let reduceMotion: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -13,25 +12,18 @@ struct CurlReader: UIViewControllerRepresentable {
         let controller = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal,
                                               options: [.spineLocation: spine.rawValue])
         let coordinator = context.coordinator
-        let host = BookZoomController(pages: controller, layout: layout, model: model, reduceMotion: reduceMotion)
+        let host = BookZoomController(pages: controller, layout: layout, model: model)
         coordinator.host = host
         controller.isDoubleSided = layout.spread
         controller.delegate = coordinator
         controller.view.backgroundColor = .black
         controller.view.semanticContentAttribute = .forceLeftToRight
         coordinator.display(page, animated: false)
-        if !reduceMotion {
-            controller.dataSource = coordinator
-            for gesture in controller.gestureRecognizers {
-                if gesture is UITapGestureRecognizer { gesture.isEnabled = false }
-                (gesture as? UIPanGestureRecognizer)?.maximumNumberOfTouches = 1
-            }
-        } else {
-            for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
-                let swipe = UISwipeGestureRecognizer(target: coordinator, action: #selector(Coordinator.swiped))
-                swipe.direction = direction
-                controller.view.addGestureRecognizer(swipe)
-            }
+        // Keep page turns interactive even with Reduce Motion enabled.
+        controller.dataSource = coordinator
+        for gesture in controller.gestureRecognizers {
+            if gesture is UITapGestureRecognizer { gesture.isEnabled = false }
+            (gesture as? UIPanGestureRecognizer)?.maximumNumberOfTouches = 1
         }
         coordinator.installTaps(on: host.view)
         return host
@@ -83,7 +75,7 @@ struct CurlReader: UIViewControllerRepresentable {
             }
             let old = active ?? target
             let direction: UIPageViewController.NavigationDirection = (target > old) == layout.rightBound ? .reverse : .forward
-            let curl = animated && !reader.reduceMotion && !zoomed && abs(target - old) <= (layout.spread ? 2 : 1)
+            let curl = animated && !zoomed && abs(target - old) <= (layout.spread ? 2 : 1)
             host?.resetZoom()
             active = target
             turning = curl
@@ -127,10 +119,6 @@ struct CurlReader: UIViewControllerRepresentable {
             } else {
                 turn(left: fraction < 0.5)
             }
-        }
-
-        @objc func swiped(_ swipe: UISwipeGestureRecognizer) {
-            if !zoomed { turn(left: swipe.direction == .right) }
         }
 
         @objc func zoom(_ tap: UITapGestureRecognizer) {

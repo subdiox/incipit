@@ -3,7 +3,6 @@ import SwiftUI
 struct ReaderView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AppStorage("reader.mode") private var mode = BookLayout.Mode.automatic
     @AppStorage("reader.rtl") private var rightBound = true
@@ -31,9 +30,8 @@ struct ReaderView: View {
                     let pages = layout.visible(at: model.page)
                     // Keep the settings presentation alive when UIKit rebuilds the pages.
                     ZStack {
-                        CurlReader(model: model, layout: layout, page: model.page, reduceMotion: reduceMotion)
+                        CurlReader(model: model, layout: layout, page: model.page)
                             .id(layout)
-                            .id(reduceMotion)
                             .ignoresSafeArea(.container, edges: .top)
                         if model.controls || voiceOver {
                             ReaderControls(model: model, layout: layout, mode: $mode,
