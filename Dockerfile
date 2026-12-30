@@ -22,9 +22,11 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /incipit ./c
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.title="Incipit" \
       org.opencontainers.image.description="Lightweight, modern server for Calibre comic libraries (CBZ)" \
-      org.opencontainers.image.source="https://github.com/incipit/incipit"
+      org.opencontainers.image.source="https://github.com/subdiox/incipit" \
+      org.opencontainers.image.licenses="MIT"
 
 COPY --from=backend /incipit /incipit
+COPY LICENSE /usr/share/doc/incipit/LICENSE
 
 ENV INCIPIT_ADDR=":8080" \
     INCIPIT_LIBRARY="/library" \

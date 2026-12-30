@@ -13,8 +13,6 @@
 services:
   incipit:
     build: .
-    # Or use a published image once available:
-    # image: ghcr.io/incipit/incipit:latest
     container_name: incipit
     restart: unless-stopped
     # Run as the host user that owns the Calibre library, so incipit can move/
