@@ -22,8 +22,13 @@ struct CurlReader: UIViewControllerRepresentable {
         // Keep page turns interactive even with Reduce Motion enabled.
         controller.dataSource = coordinator
         for gesture in controller.gestureRecognizers {
-            if gesture is UITapGestureRecognizer { gesture.isEnabled = false }
+            if gesture is UITapGestureRecognizer {
+                gesture.isEnabled = false
+                continue
+            }
             (gesture as? UIPanGestureRecognizer)?.maximumNumberOfTouches = 1
+            // Let UIKit track drags across the entire viewport without enlarging the paper.
+            host.view.addGestureRecognizer(gesture)
         }
         coordinator.installTaps(on: host.view)
         return host
@@ -68,11 +73,12 @@ struct CurlReader: UIViewControllerRepresentable {
 
         func display(_ page: Int, animated: Bool) {
             let layout = reader.layout
-            guard let controller, let target = layout.visible(at: page).first, active != target else { return }
+            guard let controller, let target = layout.visible(at: page).first else { return }
             guard !turning else {
-                deferred = target
+                deferred = target == active ? nil : target
                 return
             }
+            guard active != target else { return }
             let old = active ?? target
             let direction: UIPageViewController.NavigationDirection = (target > old) == layout.rightBound ? .reverse : .forward
             let curl = animated && !zoomed && abs(target - old) <= (layout.spread ? 2 : 1)
@@ -90,34 +96,43 @@ struct CurlReader: UIViewControllerRepresentable {
         private func applyDeferred() {
             if let deferred {
                 self.deferred = nil
-                display(deferred, animated: false)
+                // A second edge tap can arrive before UIKit finishes the first curl.
+                display(deferred, animated: true)
             }
+        }
+
+        private func isCenter(_ point: CGPoint, in bounds: CGRect) -> Bool {
+            // Measure the outer 20% on each side of the paper, excluding the margins.
+            bounds.contains(point) && (0.20...0.80).contains((point.x - bounds.minX) / bounds.width)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            return !(touch.view is UIControl)
+            guard !(touch.view is UIControl) else { return false }
+            guard let tap = gestureRecognizer as? UITapGestureRecognizer, tap.numberOfTapsRequired == 2 else {
+                return true
+            }
+            // Reject edge touches before the double tap recognizer can delay a page turn.
+            guard let view = zoomed ? host?.view : controller?.view else { return false }
+            return isCenter(touch.location(in: view), in: view.bounds)
         }
 
         @objc func tapped(_ tap: UITapGestureRecognizer) {
-            guard let host, let view = controller?.view, !turning else { return }
+            guard let host, let view = controller?.view else { return }
             let location = tap.location(in: view)
-            guard view.bounds.contains(location) else {
-                reader.model.controls.toggle()
+            let bounds = view.bounds
+            let inside = bounds.contains(location)
+            // Side margins extend the tap zones. In overview, tapping artwork selects a page.
+            if !zoomed, (bounds.minY..<bounds.maxY).contains(location.y),
+               !(reader.layout.overview && inside), !isCenter(location, in: bounds) {
+                turn(left: location.x < bounds.midX)
                 return
             }
-            if reader.layout.overview && !zoomed {
-                if leaves.contains(where: { $0.containsArtwork(at: tap.location(in: $0.view)) }) {
-                    host.selectPage(at: tap.location(in: host.view).x)
-                } else {
-                    reader.model.controls.toggle()
-                }
-                return
-            }
-            let fraction = location.x / view.bounds.width
-            if zoomed || (0.32...0.68).contains(fraction) {
-                reader.model.controls.toggle()
+            guard !turning else { return }
+            if !zoomed, reader.layout.overview, inside,
+               leaves.contains(where: { $0.containsArtwork(at: tap.location(in: $0.view)) }) {
+                host.selectPage(at: tap.location(in: host.view).x)
             } else {
-                turn(left: fraction < 0.5)
+                reader.model.controls.toggle()
             }
         }
 
@@ -131,6 +146,7 @@ struct CurlReader: UIViewControllerRepresentable {
             if let next = reader.layout.destination(from: model.page, forward: left == reader.layout.rightBound) {
                 model.controls = false
                 model.page = next
+                display(next, animated: true)
             } else {
                 model.controls = true
             }

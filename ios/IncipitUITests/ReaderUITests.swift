@@ -44,7 +44,7 @@ final class ReaderUITests: XCTestCase {
         sample.tap()
         XCTAssertTrue(page(0).waitForExistence(timeout: 5))
         capture("Cover")
-        page(0).coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.4)).tap()
+        page(0).coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.4)).tap()
         XCTAssertTrue(page(1).waitForExistence(timeout: 5))
         capture("First turn")
         point(0.5).tap()
@@ -68,7 +68,7 @@ final class ReaderUITests: XCTestCase {
         sample.tap()
         let cover = page(0)
         XCTAssertTrue(cover.waitForExistence(timeout: 5))
-        let middle = cover.coordinate(withNormalizedOffset: .init(dx: 0.45, dy: 0.45))
+        let middle = point(0.25, 0.45)
         let width = cover.frame.width
         middle.doubleTap()
         for _ in 0..<20 {
@@ -79,7 +79,7 @@ final class ReaderUITests: XCTestCase {
         capture("Zoom")
         middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(.init(dx: 120, dy: 25)))
         XCTAssertTrue(cover.exists)
-        point(0.22).doubleTap()
+        point(0.75).doubleTap()
         for _ in 0..<20 {
             if abs(cover.frame.width - width) < 1 { break }
             try await Task.sleep(for: .milliseconds(50))
@@ -93,6 +93,24 @@ final class ReaderUITests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    func testEdgeDoubleTapTurnsTwice() {
+        continueAfterFailure = false
+        for (mode, rtl, destination) in [("単ページ", true, 3), ("見開き", false, 5)] {
+            app.launchArguments = ["-IncipitReaderPreview", "-reader.mode", mode,
+                                   "-reader.rtl", rtl ? "YES" : "NO", "-reader.cover", "YES"]
+            launchInJapanese()
+            XCTAssertTrue(page(1).waitForExistence(timeout: 5))
+            point(0.5).tap()
+            XCTAssertTrue(app.buttons["close"].waitForNonExistence(timeout: 3))
+            point(rtl ? 0.19 : 0.81).doubleTap()
+            XCTAssertTrue(page(destination).waitForExistence(timeout: 5))
+            point(rtl ? 0.81 : 0.19).doubleTap()
+            XCTAssertTrue(page(1).waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["close"].exists)
+            app.terminate()
+        }
+    }
+
     func testLocalizedReaderSettings() {
         continueAfterFailure = false
         for (language, locale, single) in [("de", "de_DE", "1 Seite"), ("zh-Hant", "zh_TW", "單頁")] {
@@ -237,11 +255,14 @@ final class ReaderUITests: XCTestCase {
     }
 
     @available(iOS 27.1, *)
-    func testCurlStaysInsidePortraitSpread() throws {
+    func testTopAndBottomMarginsTurnPortraitSpreads() throws {
         continueAfterFailure = false
-        guard let hinge = XCUIDevice.shared.hinge else { throw XCTSkip("Duo only") }
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { throw XCTSkip("Duo only") }
         let initial = hinge.angle
-        defer { hinge.angle = initial }
+        let orientation = device.orientation
+        defer { hinge.angle = initial; device.orientation = orientation }
+        device.orientation = .portrait
         hinge.angle = 0
         app.launchArguments = ["-IncipitReaderPreview", "-reader.mode", "自動", "-reader.cover", "YES",
                                "-reader.rtl", "YES", "-reader.fillThreeByFour", "YES"]
@@ -253,8 +274,18 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(page(2).waitForExistence(timeout: 4))
         let paper = page(2).frame
         XCTAssertGreaterThan(paper.minY, app.windows.firstMatch.frame.height * 0.15)
+        point(0.25, 0.15).tap()
+        XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 3))
+        point(0.25, 0.15).tap()
+        XCTAssertTrue(app.buttons["close"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(page(1).exists)
+        XCTAssertEqual(page(2).frame, paper)
         point(0.03, 0.15).press(forDuration: 0.1, thenDragTo: point(0.9, 0.15))
-        XCTAssertTrue(page(2).exists)
+        XCTAssertTrue(page(4).waitForExistence(timeout: 5))
+        XCTAssertTrue(page(3).exists)
+        XCTAssertEqual(page(4).frame, paper)
+        point(0.95, 0.85).press(forDuration: 0.1, thenDragTo: point(0.1, 0.85))
+        XCTAssertTrue(page(2).waitForExistence(timeout: 5))
         XCTAssertFalse(page(3).exists)
         capture("Before paper turn")
         point(0.03, 0.65).press(forDuration: 0.2, thenDragTo: point(0.93, 0.49),
@@ -268,9 +299,12 @@ final class ReaderUITests: XCTestCase {
     @available(iOS 27.1, *)
     func testSinglePageWithSideMargins() throws {
         continueAfterFailure = false
-        guard let hinge = XCUIDevice.shared.hinge else { throw XCTSkip("Duo only") }
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { throw XCTSkip("Duo only") }
         let initial = hinge.angle
-        defer { hinge.angle = initial }
+        let orientation = device.orientation
+        defer { hinge.angle = initial; device.orientation = orientation }
+        device.orientation = .portrait
         hinge.angle = .pi
         app.launchArguments = ["-IncipitReaderPreview", "-reader.mode", "単ページ", "-reader.rtl", "YES",
                                "-reader.fillThreeByFour", "NO"]
@@ -282,14 +316,28 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["close"].waitForNonExistence(timeout: 3))
         let paper = page(1).frame
         XCTAssertGreaterThan(paper.minX, app.windows.firstMatch.frame.width * 0.15)
-        point(0.05).press(forDuration: 0.1, thenDragTo: point(0.9))
-        XCTAssertTrue(page(1).exists)
-        XCTAssertFalse(page(2).exists)
         capture("Single with side margins")
-        page(1).coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7)).tap()
+        point(0.05).press(forDuration: 0.1, thenDragTo: point(0.9))
+        XCTAssertTrue(page(2).waitForExistence(timeout: 5))
+        XCTAssertEqual(page(2).frame, paper)
+        point(0.95).press(forDuration: 0.1, thenDragTo: point(0.1))
+        XCTAssertTrue(page(1).waitForExistence(timeout: 5))
+        point(0.05).tap()
+        XCTAssertTrue(page(2).waitForExistence(timeout: 5))
+        point(0.95).tap()
+        XCTAssertTrue(page(1).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["close"].exists)
+        // Even with wide margins, the boundaries follow the paper, not the window.
+        page(1).coordinate(withNormalizedOffset: .init(dx: 0.21, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["close"].waitForExistence(timeout: 3))
+        page(1).coordinate(withNormalizedOffset: .init(dx: 0.79, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["close"].waitForNonExistence(timeout: 3))
+        page(1).coordinate(withNormalizedOffset: .init(dx: 0.19, dy: 0.5)).tap()
         XCTAssertTrue(page(2).waitForExistence(timeout: 5))
         XCTAssertEqual(page(2).frame, paper)
         capture("After single turn")
+        page(2).coordinate(withNormalizedOffset: .init(dx: 0.81, dy: 0.5)).tap()
+        XCTAssertTrue(page(1).waitForExistence(timeout: 5))
     }
 
     @available(iOS 27.1, *)
@@ -394,7 +442,7 @@ final class ReaderUITests: XCTestCase {
         XCTAssertEqual(page(2).frame.maxX, inner.midX, accuracy: 1)
         XCTAssertEqual(page(1).frame.minX, inner.midX, accuracy: 1)
         let original = page(2).frame
-        point(0.2).doubleTap()
+        point(0.4).doubleTap()
         for _ in 0..<20 {
             if page(2).frame.width > original.width * 1.5 { break }
             try await Task.sleep(for: .milliseconds(50))
@@ -408,7 +456,7 @@ final class ReaderUITests: XCTestCase {
         XCTAssertLessThan(page(1).frame.minX, spine - 50)
         XCTAssertEqual(page(2).frame.maxX, page(1).frame.minX, accuracy: 1)
         capture("Panned across spine")
-        point(0.2).doubleTap()
+        point(0.4).doubleTap()
         XCTAssertTrue(page(2).wait(for: \.frame, toEqual: original, timeout: 3))
         let left = page(2).coordinate(withNormalizedOffset: .init(dx: 0.08, dy: 0.8))
         let right = page(1).coordinate(withNormalizedOffset: .init(dx: 0.86, dy: 0.7))

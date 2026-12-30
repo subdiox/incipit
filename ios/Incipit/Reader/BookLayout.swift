@@ -109,6 +109,27 @@ struct BookLayout: Hashable {
         previewPages(at: page).sorted()
     }
 
+    struct PrefetchGroup: Equatable {
+        let pages: [Int]
+        let adjacent: Bool
+    }
+
+    /// Follow reading order even when the spine or the unpaired cover changes sides.
+    func prefetchGroups(at page: Int, forward: Bool) -> [PrefetchGroup] {
+        guard (0..<count).contains(page) else { return [] }
+        let current = groupIndex(for: page)
+        let step = forward ? 1 : -1
+        var groups: [PrefetchGroup] = []
+        for direction in [step, -step] {
+            for distance in 1...3 {
+                let index = current + direction * distance
+                guard (0..<groupCount).contains(index) else { break }
+                groups.append(PrefetchGroup(pages: visible(at: firstPage(in: index)), adjacent: distance == 1))
+            }
+        }
+        return groups
+    }
+
     func pageRange(at page: Int) -> String {
         visible(at: page).map { String($0 + 1) }.joined(separator: "–")
     }

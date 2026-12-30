@@ -27,7 +27,7 @@ struct ReaderView: View {
                 GeometryReader { geometry in
                     let preferred = layout(for: geometry)
                     let layout = model.showingOverview && !preferred.spread ? preferred.asOverview : preferred
-                    let pages = layout.visible(at: model.page)
+                    let groups = layout.prefetchGroups(at: model.page, forward: model.readingForward)
                     // Keep the settings presentation alive when UIKit rebuilds the pages.
                     ZStack {
                         CurlReader(model: model, layout: layout, page: model.page)
@@ -44,7 +44,7 @@ struct ReaderView: View {
                         model.showingOverview = false
                     }
                     .onChange(of: mode) { model.showingOverview = false }
-                    .task(id: pages) { await model.prefetch(pages) }
+                    .task(id: groups) { await model.prefetch(groups) }
                     .onChange(of: layout.savedPage(at: model.page), initial: true) { _, index in
                         model.remember(index)
                     }

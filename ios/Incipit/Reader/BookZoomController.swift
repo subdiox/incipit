@@ -43,8 +43,7 @@ final class BookZoomController: UIViewController, UIScrollViewDelegate {
         view.addSubview(canvas)
         canvas.addSubview(book)
         addChild(pages)
-        // The paper frame limits touches, not the turning leaf. Clip at the
-        // viewport so UIKit can draw the fold over the black background.
+        // Clip at the viewport so UIKit can draw the fold over the black background.
         pages.view.clipsToBounds = false
         book.addSubview(pages.view)
         pages.didMove(toParent: self)

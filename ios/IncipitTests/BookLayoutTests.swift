@@ -47,6 +47,42 @@ struct BookLayoutTests {
         #expect(layout.destination(from: 4, forward: true) == nil)
     }
 
+    @Test func prefetchUsesThreeWholeGroupsPerSideInReadingOrder() {
+        for rtl in [true, false] {
+            let single = BookLayout(count: 19, spread: false, rightBound: rtl, coverAlone: true)
+            let spread = single.asOverview
+            let forward = spread.prefetchGroups(at: 8, forward: true)
+            #expect(forward.map(\.pages) == [[9, 10], [11, 12], [13, 14], [5, 6], [3, 4], [1, 2]])
+            #expect(forward.filter(\.adjacent).map(\.pages) == [[9, 10], [5, 6]])
+            #expect(spread.prefetchGroups(at: 7, forward: false).map(\.pages)
+                    == [[5, 6], [3, 4], [1, 2], [9, 10], [11, 12], [13, 14]])
+            #expect(single.prefetchGroups(at: 8, forward: true).map(\.pages)
+                    == [[9], [10], [11], [7], [6], [5]])
+        }
+    }
+
+    @Test func prefetchSkipsBlankFacesAndStopsAtBookEnds() {
+        let layout = BookLayout(count: 8, spread: true, rightBound: true, coverAlone: true)
+        #expect(layout.prefetchGroups(at: 0, forward: false).map(\.pages) == [[1, 2], [3, 4], [5, 6]])
+        #expect(layout.prefetchGroups(at: 4, forward: true).map(\.pages) == [[5, 6], [7], [1, 2], [0]])
+        let paired = BookLayout(count: 8, spread: true, rightBound: true, coverAlone: false)
+        #expect(paired.prefetchGroups(at: 7, forward: true).map(\.pages) == [[4, 5], [2, 3], [0, 1]])
+        let empty = BookLayout(count: 0, spread: true, rightBound: true, coverAlone: false)
+        #expect(empty.prefetchGroups(at: 0, forward: true).isEmpty)
+    }
+
+    @MainActor @Test func prefetchDirectionTracksTheLastPageChange() {
+        let model = ReaderModel(book: .sample, client: nil)
+        #expect(model.readingForward)
+        model.page = 5
+        model.page = 3
+        #expect(!model.readingForward)
+        model.page = 3
+        #expect(!model.readingForward)
+        model.page = 5
+        #expect(model.readingForward)
+    }
+
     @Test func previewGroupsMatchEachTurnInReadingOrder() {
         for count in 0...10 {
             for spread in [false, true] {
@@ -75,7 +111,7 @@ struct BookLayoutTests {
         #expect(layout.previewPages(at: 5) == [5])
     }
 
-    @MainActor @Test func curlCanExtendIntoMarginsWithoutAcceptingTouchesThere() throws {
+    @MainActor @Test func curlCanExtendIntoMarginsWithoutEnlargingThePaper() throws {
         let layout = BookLayout(count: 7, spread: false, rightBound: true, coverAlone: true)
         let pages = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal)
         let host = BookZoomController(pages: pages, layout: layout, model: ReaderModel(book: .sample, client: nil))

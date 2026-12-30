@@ -6,7 +6,12 @@ final class ReaderModel {
     let images: Images
     let client: IncipitClient?
     private(set) var count = 0
-    var page = 0
+    private(set) var readingForward = true
+    var page = 0 {
+        didSet {
+            if page != oldValue { readingForward = page > oldValue }
+        }
+    }
     var showingOverview = false
     var controls = false
     var error: String?
@@ -41,19 +46,18 @@ final class ReaderModel {
         }
     }
 
-    func prefetch(_ visible: [Int]) async {
-        guard let start = visible.first, let end = visible.last else { return }
-        for step in 1...3 {
+    func prefetch(_ groups: [BookLayout.PrefetchGroup]) async {
+        // Load both faces together, with only one spread in flight at a time.
+        for group in groups {
             guard !Task.isCancelled else { return }
-            async let next: Void = warm(end + step)
-            async let previous: Void = warm(start - step)
-            _ = await (next, previous)
+            await withTaskGroup(of: Void.self) { tasks in
+                for page in group.pages {
+                    tasks.addTask { [images, book] in
+                        await images.prefetch(book, page: page, decode: group.adjacent)
+                    }
+                }
+            }
         }
-    }
-
-    private func warm(_ page: Int) async {
-        guard (0..<count).contains(page) else { return }
-        _ = try? await images.image(book, page: page)
     }
 
     func remember(_ index: Int) {
