@@ -1,16 +1,26 @@
 import SwiftUI
 
 struct LibraryHeader: ToolbarContent {
+    let outerBarEdge: HorizontalEdge?
     let showMenu: () -> Void
     let showFilters: () -> Void
     @Binding var query: Catalog.Query
 
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+    private var sidebarItem: some ToolbarContent {
+        ToolbarItem(placement: outerBarEdge == .leading ? .topBarTrailing : .topBarLeading) {
             Button(action: showMenu) {
                 Label(String(localized: "nav.menu"), systemImage: "sidebar.left")
             }
             .accessibilityIdentifier("libraryMenu")
+        }
+    }
+
+    var body: some ToolbarContent {
+        // Only let the toggle join a vertical bar on the right of the cover display.
+        if #available(iOS 27.1, *), outerBarEdge != .trailing {
+            sidebarItem.axisBehavior(.horizontalOnly)
+        } else {
+            sidebarItem
         }
         if query.allowsFilters {
             ToolbarItem(placement: .topBarTrailing) {

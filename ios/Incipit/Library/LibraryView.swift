@@ -1,8 +1,15 @@
 import SwiftUI
 
+private extension EnvironmentValues {
+    var libraryVerticalBarEdge: HorizontalEdge? {
+        if #available(iOS 27.1, *) { toolbarVerticalEdge } else { nil }
+    }
+}
+
 struct LibraryView: View {
     let connection: Account.Connection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.libraryVerticalBarEdge) private var verticalBarEdge
     @State private var catalog = Catalog()
     @Environment(Account.self) private var account
     @State private var settings = false
@@ -33,6 +40,7 @@ struct LibraryView: View {
             let height = geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
             let layout = LibraryLayout(size: CGSize(width: width, height: height))
             let columnWidth = max(204, min(sidebarWidth, width * 0.46))
+            let outerBarEdge = hasDisplayDivision(geometry) ? nil : verticalBarEdge
             NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
                 LibrarySidebar(connection: connection, catalog: catalog, showSettings: { settings = true },
                                selection: selection, close: layout != .compact ? nil : {
@@ -48,11 +56,11 @@ struct LibraryView: View {
             } detail: {
                 library
                     .navigationTitle(selection == .home ? connection.site.displayName : selection.title)
-                    .toolbarTitleDisplayMode(.inlineLarge)
+                    .toolbarTitleDisplayMode(outerBarEdge == nil ? .inline : .inlineLarge)
                     .navigationBarBackButtonHidden(true)
                     .toolbar(removing: .sidebarToggle)
                     .toolbar {
-                        LibraryHeader(showMenu: {
+                        LibraryHeader(outerBarEdge: outerBarEdge, showMenu: {
                             withAnimation(reduceMotion ? nil : .default) {
                                 if layout != .compact {
                                     visibility = visibility == .detailOnly ? .all : .detailOnly
@@ -108,6 +116,11 @@ struct LibraryView: View {
         .fullScreenCover(item: $current, onDismiss: refreshReading) { request in
             ReaderView(book: request.book, client: connection.client, restartFinished: request.restartFinished)
         }
+    }
+
+    private func hasDisplayDivision(_ geometry: GeometryProxy) -> Bool {
+        guard #available(iOS 27.1, *) else { return false }
+        return !geometry.reservedRegions(kind: .division, options: .includeInactive).isEmpty
     }
 
     private var library: some View {
