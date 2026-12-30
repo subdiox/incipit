@@ -95,10 +95,13 @@ Codex のアクションは [environment.toml](../.codex/environments/environmen
 
 リポジトリ側の準備は `ios/ci_scripts/ci_post_clone.sh` が担当します。クローン直後に XcodeGen を用意し、Xcode Cloud の `CI_TEAM_ID` を使って `ios/Incipit.xcodeproj` と共有スキーム `Incipit` を生成します。チーム ID や署名証明書をコミットする必要はありません。
 
-ワークフローは Xcode Cloud 側で設定します。初回はローカルで生成したプロジェクトを Xcode で開き、配信用の個人チームと対象リポジトリを選びます。
+配信用ワークフロー `Main – Internal TestFlight` は Xcode Cloud 側で管理します。`main` への push で起動し、同じブランチで次のビルドが始まると古いビルドは自動でキャンセルされます。手動で再実行する場合も `main` を選びます。
 
-- 開始条件は `Branch Changes` の `main` のみとし、変更ファイルの条件は付けません。
+設定を作り直す場合は、ローカルで生成したプロジェクトを Xcode で開き、配信用の個人チームと対象リポジトリを選びます。
+
+- 開始条件は `Branch Changes` と `Manual Start` の両方で `main` のみを指定し、変更ファイルの条件は付けません。
 - `Archive` で iOS の `Incipit` スキームを選び、配信先を `TestFlight (Internal Testing Only)` にします。
-- App Store Connect で本人だけの内部テスターグループを用意し、`TestFlight Internal Testing` のポストアクションでそのグループだけを選びます。
+- App Store Connect で本人だけの内部テスターグループ `Personal` を用意し、`TestFlight Internal Testing` のポストアクションでそのグループだけを選びます。
+- 初期設定で作られたビルド専用の `Default` は二重起動を避けるため無効にします。
 
 初回設定時は [Apple のプロジェクト要件](https://developer.apple.com/documentation/xcode/setting-up-your-project-to-use-xcode-cloud) に注意してください。プロジェクトの動的生成では、クローン後スクリプトが動く前の検出に失敗する場合があります。配信の確認には Xcode Cloud のビルド履歴と TestFlight の対象グループを使います。
