@@ -62,6 +62,9 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    PrivacyPolicyLink()
+                }
+                Section {
                     SignOutButton()
                         .font(.body)
                         .listRowInsets(.vertical, 0)

@@ -40,6 +40,9 @@ struct SignInView: View {
                         .foregroundStyle(Theme.link)
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("sample")
+                    PrivacyPolicyLink()
+                        .font(.footnote)
+                        .foregroundStyle(Theme.link)
                 }
                 .frame(maxWidth: 384)
                 .padding(.horizontal, 16)

@@ -46,3 +46,13 @@ Install a compatible simulator runtime first.
 Use semantic IDs such as `book.read` and `reading.finished` in the
 [string catalog](Incipit/Localizable.xcstrings). Reuse web IDs for the same
 meaning. Run `npm --prefix web run test:i18n` to check both clients.
+
+## Privacy and sample artwork
+
+Read the [iOS privacy policy](PRIVACY.md) for details about local storage and server connections.
+
+The included comic is *Wuffle, the Big Nice Wolf — Foxxo’s Bakery* (2015) by
+Piti Yindee and collaborators. The [front cover and ten pages on Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Foxxo%27s_Bakery)
+are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The app uses the original JPEGs in reading order. The artwork is separate from
+the MIT-licensed code.

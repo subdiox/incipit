@@ -60,7 +60,7 @@ final class Images {
         let task = Task {
             if let client {
                 let data = try await download(book, page: page, client: client)
-                return try await Self.decode(data, page: page, preview: false, sample: false)
+                return try await Self.decode(data, page: page, preview: false)
             }
             return try await Self.load(nil, book: book, page: page)
         }
@@ -102,19 +102,19 @@ final class Images {
         if let client {
             data = try await client.image(book, page: page, preview: preview)
         } else {
-            if page == nil || page == 0 { return UIImage(resource: .sampleCover) }
-            let name = "Sample\(((page ?? 0) + 1) / 2)"
+            guard let page, page > 0 else { return UIImage(resource: .sampleCover) }
+            let name = "Sample\(page)"
             guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") else {
                 throw IncipitError.invalidImage
             }
             data = try Data(contentsOf: url)
         }
 
-        return try await decode(data, page: page, preview: preview, sample: client == nil)
+        return try await decode(data, page: page, preview: preview)
     }
 
     @concurrent
-    private static func decode(_ data: Data, page: Int?, preview: Bool, sample: Bool) async throws -> UIImage {
+    private static func decode(_ data: Data, page: Int?, preview: Bool) async throws -> UIImage {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -124,12 +124,6 @@ final class Images {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             throw IncipitError.invalidImage
-        }
-        if sample, let page, page > 0 {
-            let half = image.width / 2
-            let rect = CGRect(x: page.isMultiple(of: 2) ? 0 : half, y: 0, width: half, height: image.height)
-            guard let leaf = image.cropping(to: rect) else { throw IncipitError.invalidImage }
-            return UIImage(cgImage: leaf)
         }
         return UIImage(cgImage: image)
     }

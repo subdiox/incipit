@@ -4,6 +4,17 @@ import UIKit
 @testable import Incipit
 
 struct BookLayoutTests {
+    @MainActor @Test func sampleContainsTheCoverAndTenUncroppedPages() async throws {
+        let reader = ReaderModel(book: .sample, client: nil)
+        await reader.open()
+        #expect(reader.count == 11)
+        for page in 0..<reader.count {
+            let image = try await reader.images.image(.sample, page: page)
+            #expect(image.size.width / image.size.height > 0.69)
+            #expect(image.size.width / image.size.height < 0.72)
+        }
+    }
+
     @Test func allFacesAreReachableInBothDirections() throws {
         for count in 1...24 {
             for spread in [false, true] {

@@ -3158,6 +3158,89 @@
         }
       }
     },
+    "app.privacyPolicy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシー"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱私權政策"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de Privacidade"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informativa sulla privacy"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kebijakan Privasi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นโยบายความเป็นส่วนตัว"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Политика конфиденциальности"
+          }
+        }
+      }
+    },
     "book.added" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21175,79 +21258,79 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letters on the Sea Breeze"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潮風の手紙"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "海風來信"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "海风来信"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "바닷바람의 편지"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lettres de la brise marine"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartas de la brisa marina"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Briefe im Seewind"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartas da brisa do mar"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lettere nella brezza marina"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Surat dari Angin Laut"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "จดหมายจากสายลมทะเล"
+            "value" : "Foxxo’s Bakery"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Письма морского бриза"
+            "value" : "Foxxo’s Bakery"
           }
         }
       }

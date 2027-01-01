@@ -7,7 +7,7 @@ struct LocalizationTests {
     func bundledLanguage(_ tag: String) throws {
         let path = try #require(Bundle.main.path(forResource: tag, ofType: "lproj"))
         let bundle = try #require(Bundle(path: path))
-        for key in ["nav.library", "book.read", "reading.finished", "reader.layoutSpread", "account.webLanguage"] {
+        for key in ["nav.library", "book.read", "reading.finished", "reader.layoutSpread", "account.webLanguage", "app.privacyPolicy"] {
             let value = bundle.localizedString(forKey: key, value: nil, table: nil)
             #expect(!value.isEmpty && value != key)
         }
