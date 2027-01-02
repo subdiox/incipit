@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LibrarySidebar: View {
+    @Environment(Account.self) private var account
     let connection: Account.Connection
     let catalog: Catalog
     let showSettings: () -> Void
@@ -52,6 +53,12 @@ struct LibrarySidebar: View {
             } header: {
                 Text(String(localized: "nav.shelves")).font(.footnote.weight(.medium))
                     .listRowInsets(.horizontal, 8)
+            }
+            Section {
+                Button { account.useDevice() } label: {
+                    Label(String(localized: "device.title"), systemImage: "internaldrive")
+                        .font(.subheadline).labelStyle(SidebarLabelStyle())
+                }
             }
             if typeSize.isAccessibilitySize {
                 Section {

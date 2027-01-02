@@ -37,7 +37,7 @@ Open [localhost:8080](http://localhost:8080) and create the first admin account.
 | Client | What you can read |
 | --- | --- |
 | Browser | CBZ with single pages or spreads, reflowable EPUB, and PDF |
-| [iPhone and iPad](ios/README.md) | CBZ with automatic spreads and progress sync across iOS and the web |
+| [iPhone and iPad](ios/README.md) | Local CBZ, ZIP, CBR, RAR, PDF and EPUB files, plus Incipit, Komga, Kavita, SMB and WebDAV |
 | OPDS readers | Downloads from `/opds` and CBZ page streaming via OPDS-PSE |
 
 You can also upload, organize, and download CBR, MOBI, AZW3, FB2, and TXT files.

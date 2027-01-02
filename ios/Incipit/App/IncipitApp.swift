@@ -14,7 +14,7 @@ struct IncipitApp: App {
             Group {
                 #if DEBUG && targetEnvironment(simulator)
                 if preview || ProcessInfo.processInfo.arguments.contains("-IncipitUITests") {
-                    SignInView()
+                    DeviceLibrary()
                 } else {
                     home
                 }
@@ -22,8 +22,16 @@ struct IncipitApp: App {
                 home
                 #endif
             }
+            .onOpenURL { url in
+                guard url.isFileURL else { return }
+                account.incoming.append(url)
+                if !account.restoring { account.useDevice() }
+            }
             .sheet(item: $account.loginRequest, onDismiss: { account.message = nil }) { request in
                 ServerLoginView(request: request)
+            }
+            .sheet(item: $account.addingSource) { kind in
+                AddRemoteServer(kind: kind)
             }
             .alert(String(localized: "servers.connection"), isPresented: $account.showsSwitchError) {
                 Button(String(localized: "common.close"), role: .cancel) {}
@@ -48,11 +56,13 @@ struct IncipitApp: App {
         if account.restoring {
             ProgressView(String(localized: "shelves.opening"))
                 .task { await account.restore() }
+        } else if let source = account.currentSource {
+            RemoteBrowser(server: source).id(source.id)
         } else if let connection = account.connection {
             LibraryView(connection: connection)
                 .id(ObjectIdentifier(connection.images))
         } else {
-            SignInView()
+            DeviceLibrary()
         }
     }
 }

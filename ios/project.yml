@@ -14,15 +14,47 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: 1
     GENERATE_INFOPLIST_FILE: YES
+packages:
+  LibArchive:
+    url: https://github.com/kmworks/libarchive-swift
+    exactVersion: 0.1.11
+  SMBClient:
+    url: https://github.com/kishikawakatsumi/SMBClient
+    exactVersion: 0.3.1
 targets:
   Incipit:
     type: application
     platform: iOS
     sources: [Incipit]
+    dependencies:
+      - package: LibArchive
+      - package: SMBClient
     info:
       path: Incipit/Info.plist
       properties:
         CFBundleDisplayName: Incipit
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Books
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.zip-archive, com.rarlab.rar-archive, org.idpf.epub-container, com.adobe.pdf, com.subdiox.incipit.cbz, com.subdiox.incipit.cbr]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.subdiox.incipit.cbz
+            UTTypeConformsTo: [public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbz]
+              public.mime-type: [application/vnd.comicbook+zip, application/x-cbz]
+          - UTTypeIdentifier: com.subdiox.incipit.cbr
+            UTTypeConformsTo: [com.rarlab.rar-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbr]
+              public.mime-type: [application/vnd.comicbook-rar, application/x-cbr]
+          - UTTypeIdentifier: com.rarlab.rar-archive
+            UTTypeConformsTo: [public.archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [rar]
+              public.mime-type: [application/vnd.rar, application/x-rar-compressed]
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -32,7 +64,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
           - UIInterfaceOrientationPortraitUpsideDown
-        NSLocalNetworkUsageDescription: Connect to an Incipit server on your local network to load books.
+        NSLocalNetworkUsageDescription: Connect to a library or file server on your local network to load books.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         CADisableMinimumFrameDurationOnPhone: true

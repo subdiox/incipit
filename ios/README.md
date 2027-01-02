@@ -1,6 +1,6 @@
 # Incipit for iOS
 
-Incipit is a native CBZ reader for iPhone and iPad, built with SwiftUI and
+Incipit is a native book and comic reader for iPhone and iPad, built with SwiftUI and
 UIKit. It switches between single pages and two-page spreads as you rotate
 your device or unfold an iPhone Duo. Pinch to zoom across both pages.
 
@@ -25,12 +25,28 @@ the project automatically.
 
 ## Start reading
 
-Incipit includes no books. To start reading, [set up Incipit](../README.md#quick-start-with-docker-compose) in a
-browser, then sign in with the same account and the server's root URL.
-For a server running on your Mac, use `http://127.0.0.1:8080` in Simulator.
+Incipit includes no books. Select **Import from Files** to copy books from
+your device or iCloud Drive. You can also open a supported file in Incipit
+from another app. Local favorites and reading positions work offline.
 
-Tap a cover to read or press and hold for details, favorites, and shelves.
-Reading progress syncs with the web reader.
+- Open CBZ, ZIP, CBR, RAR, PDF and DRM-free EPUB files. EPUB uses Core Text
+  for horizontal and Japanese vertical text, ruby and pagination. The reader
+  follows the spine and places illustrations on separate pages. Custom CSS,
+  scripted content and complex fixed layouts may render differently.
+- Connect to SMB with a share URL such as `smb://nas.local/Books`, or enter
+  a WebDAV directory URL. Opening a file saves a local copy.
+- Browse comics and sync reading progress on Komga or Kavita.
+- [Set up Incipit](../README.md#quick-start-with-docker-compose) to use
+  Calibre, shelves, favorites and web reading history across devices.
+  In Simulator use `http://127.0.0.1:8080` for a server on your Mac.
+
+Tap the title at the top of the library to switch between saved servers and
+local books. The selected library reopens on launch. To remove a connection,
+select it and sign out from the switcher.
+
+The app uses [libarchive-swift](https://github.com/kmworks/libarchive-swift)
+and [SMBClient](https://github.com/kishikawakatsumi/SMBClient).
+See [third-party licenses](Incipit/Licenses.txt).
 
 ## Development
 

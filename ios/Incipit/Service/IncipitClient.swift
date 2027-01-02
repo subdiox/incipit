@@ -42,7 +42,7 @@ final class IncipitClient: Sendable {
         var resumePage: Int { finished ? 0 : page }
     }
 
-    private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
+    final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest) async -> URLRequest? { nil }
     }

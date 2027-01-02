@@ -28,6 +28,10 @@ final class ReaderUITests: XCTestCase {
         app.launchArguments = ["-IncipitUITests", "-server", ""]
         #endif
         launchInJapanese()
+        let connect = app.buttons["connectServer"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 5))
+        connect.tap()
+        app.buttons["Incipit"].tap()
         let signIn = app.buttons["signIn"]
         #if targetEnvironment(simulator)
         XCTAssertTrue(signIn.waitForExistence(timeout: 5))
@@ -69,7 +73,7 @@ final class ReaderUITests: XCTestCase {
         strip.coordinate(withNormalizedOffset: .init(dx: 0.98, dy: 0.5)).tap()
         XCTAssertTrue(page(0).waitForExistence(timeout: 4))
         app.buttons["close"].tap()
-        XCTAssertTrue(app.buttons["signIn"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["connectServer"].waitForExistence(timeout: 5))
     }
 
     func testZoomAndCancelledTurn() async throws {

@@ -7,79 +7,79 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect to an Incipit server on your local network to load books."
+            "value" : "Connect to a library or file server on your local network to load books."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同じネットワーク上のIncipitサーバーから本を読み込みます。"
+            "value" : "同じネットワーク上の書庫やファイルサーバーから本を読み込みます。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit 會連線到區域網路上的伺服器來載入書籍。"
+            "value" : "從區域網路中的書庫或檔案伺服器載入書籍。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit 会连接到局域网中的服务器以加载图书。"
+            "value" : "从局域网中的书库或文件服务器载入图书。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "로컬 네트워크의 Incipit 서버에 연결하여 책을 불러옵니다."
+            "value" : "로컬 네트워크의 서재나 파일 서버에서 책을 불러옵니다."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit se connecte au serveur de votre réseau local pour charger vos livres."
+            "value" : "Chargez des livres depuis une bibliothèque ou un serveur de fichiers du réseau local."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit se conecta al servidor de tu red local para cargar tus libros."
+            "value" : "Carga libros desde una biblioteca o un servidor de archivos de tu red local."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit verbindet sich mit dem Server im lokalen Netzwerk, um deine Bücher zu laden."
+            "value" : "Lade Bücher von einer Bibliothek oder einem Dateiserver im lokalen Netzwerk."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Incipit usa a rede local para carregar livros do seu servidor."
+            "value" : "Carregue livros de uma biblioteca ou servidor de arquivos na rede local."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit si connette al server sulla rete locale per caricare i tuoi libri."
+            "value" : "Carica libri da una libreria o da un file server sulla rete locale."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit terhubung ke server di jaringan lokal untuk memuat buku Anda."
+            "value" : "Muat buku dari perpustakaan atau server file di jaringan lokal."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit เชื่อมต่อกับเซิร์ฟเวอร์ในเครือข่ายภายในเพื่อโหลดหนังสือของคุณ"
+            "value" : "โหลดหนังสือจากคลังหรือเซิร์ฟเวอร์ไฟล์ในเครือข่ายของคุณ"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incipit подключается к серверу в локальной сети для загрузки книг."
+            "value" : "Загрузка книг из библиотеки или с файлового сервера в локальной сети."
           }
         }
       }

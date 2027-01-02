@@ -5,14 +5,25 @@ struct ReaderView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AppStorage("reader.mode") private var mode = BookLayout.Mode.automatic
-    @AppStorage("reader.rtl") private var rightBound = true
+    @AppStorage("reader.rtl") private var defaultRightBound = true
+    @State private var bookDirection: Bool?
+    private var rightBound: Binding<Bool> {
+        Binding(get: { bookDirection ?? defaultRightBound }, set: {
+            if bookDirection == nil { defaultRightBound = $0 } else { bookDirection = $0 }
+        })
+    }
     @AppStorage("reader.cover") private var coverAlone = true
     @AppStorage("reader.fillThreeByFour") private var fillThreeByFour = true
     @State private var model: ReaderModel
     @State private var confirmClose = false
     @State private var closing = false
 
-    init(book: Book, client: IncipitClient?, initialPage: Int = 0, showsControls: Bool = false,
+    init(deviceBook: DeviceBook) {
+        self.init(book: deviceBook.book, client: DeviceSource(deviceBook))
+        _bookDirection = State(initialValue: deviceBook.rightBound)
+    }
+
+    init(book: Book, client: (any ReaderSource)?, initialPage: Int = 0, showsControls: Bool = false,
          restartFinished: Bool = false) {
         let model = ReaderModel(book: book, client: client, restartFinished: restartFinished)
         model.page = initialPage
@@ -35,7 +46,7 @@ struct ReaderView: View {
                             .ignoresSafeArea(.container, edges: .top)
                         if model.controls || voiceOver {
                             ReaderControls(model: model, layout: layout, mode: $mode,
-                                           rightBound: $rightBound, coverAlone: $coverAlone,
+                                           rightBound: rightBound, coverAlone: $coverAlone,
                                            fillThreeByFour: $fillThreeByFour,
                                            close: close, switchBook: changeBook)
                         }
@@ -94,7 +105,7 @@ struct ReaderView: View {
         }
         return BookLayout(count: model.count,
                           spread: BookLayout.usesSpread(mode, size: geometry.size, division: division),
-                          rightBound: rightBound, coverAlone: coverAlone, fillThreeByFour: fillThreeByFour)
+                          rightBound: rightBound.wrappedValue, coverAlone: coverAlone, fillThreeByFour: fillThreeByFour)
     }
 
     private func changeBook(_ book: Book) {

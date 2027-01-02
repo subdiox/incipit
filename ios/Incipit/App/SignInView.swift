@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SignInView: View {
+    let request: Account.LoginRequest
     @Environment(Account.self) private var account
 
     var body: some View {
@@ -32,7 +33,7 @@ struct SignInView: View {
                         .controlSize(.large)
                         .accessibilityIdentifier("savedServers")
                     }
-                    LoginForm(address: account.address)
+                    LoginForm(address: request.address.isEmpty && account.servers.isEmpty ? account.address : request.address, name: request.name)
                         .padding(.top, 6)
                     PrivacyPolicyLink()
                         .font(.footnote)

@@ -47,8 +47,13 @@ struct ReaderShelf: View {
                             .task(id: pages) {
                                 for index in pages where thumbnails[index] == nil {
                                     guard !Task.isCancelled else { return }
-                                    thumbnails[index] = try? await model.images.preview(model.book, page: index)
+                                    let thumbnail = try? await model.images.preview(model.book, page: index)
+                                    guard !Task.isCancelled else { return }
+                                    thumbnails[index] = thumbnail
                                 }
+                            }
+                            .onDisappear {
+                                for index in pages { thumbnails[index] = nil }
                             }
                         }
                     } else {

@@ -44,13 +44,56 @@ final class Account {
         }
     }
 
+    var sources: [RemoteServer] { sessions.sources ?? [] }
+    var incoming: [URL] = []
+
+    var addingSource: RemoteServer.Kind?
+    var currentSource: RemoteServer? { sources.first { $0.id == sessions.selectedSource } }
+
+    func useDevice() { select(nil) }
+
+    func select(_ source: RemoteServer?) {
+        var updated = sessions
+        updated.select(source)
+        apply(updated)
+    }
+
+    func remove(_ source: RemoteServer) {
+        var updated = sessions
+        updated.sources?.removeAll { $0.id == source.id }
+        updated.select(nil)
+        apply(updated)
+    }
+
+    func add(_ source: RemoteServer) throws {
+        var updated = sessions
+        updated.connect(source)
+        try updated.save()
+        sessions = updated
+        connection = nil
+        addingSource = nil
+    }
+
+    private func apply(_ updated: ServerSessions) {
+        do {
+            try updated.save()
+            sessions = updated
+            connection = nil
+            loginRequest = nil
+            addingSource = nil
+            message = nil
+        } catch { switchError = error.localizedDescription }
+    }
+
     func restore() async {
         defer { restoring = false }
         do {
             sessions = try ServerSessions.read()
+            if !incoming.isEmpty { useDevice(); return }
             guard let active = sessions.active,
                   let key = sessions.keys.first(where: { $0.origin == active }), key.isValid else { return }
             try await resume(key)
+            if !incoming.isEmpty { useDevice() }
         } catch {
             message = error.localizedDescription
         }

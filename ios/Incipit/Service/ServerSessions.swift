@@ -7,9 +7,26 @@ struct ServerSessions: Codable {
     private(set) var keys: [SessionKey] = []
     private(set) var active: URL?
 
+    var sources: [RemoteServer]?
+    private(set) var selectedSource: UUID?
+
+    mutating func select(_ source: RemoteServer?) {
+        active = nil
+        selectedSource = source?.id
+    }
+
+    mutating func connect(_ source: RemoteServer) {
+        let others = (sources ?? []).filter {
+            $0.kind != source.kind || $0.url != source.url || $0.user != source.user
+        }
+        sources = [source] + others
+        select(source)
+    }
+
     mutating func activate(_ key: SessionKey) {
         keys.removeAll { $0.origin == key.origin }
         keys.insert(key, at: 0)
+        selectedSource = nil
         active = key.origin
     }
 
@@ -52,7 +69,7 @@ struct ServerSessions: Codable {
     }
 
     func save() throws {
-        if keys.isEmpty {
+        if keys.isEmpty && (sources ?? []).isEmpty {
             let result = SecItemDelete(Self.query as CFDictionary)
             guard result == errSecSuccess || result == errSecItemNotFound else { throw IncipitError.keychain }
             return

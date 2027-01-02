@@ -7,24 +7,16 @@ struct ServerLoginView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LoginForm(address: request.address, name: request.name)
-                    .frame(maxWidth: 420)
-                    .padding()
-                    .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Theme.background)
-            .navigationTitle(request.address.isEmpty ? String(localized: "servers.add") : String(localized: "login.signInAgain"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: {
-                        Label(String(localized: "common.cancel"), systemImage: "xmark")
+            SignInView(request: request)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: {
+                            Label(String(localized: "common.cancel"), systemImage: "xmark")
+                        }
+                        .disabled(account.busy)
                     }
-                    .disabled(account.busy)
                 }
-            }
         }
         .interactiveDismissDisabled(account.busy)
     }

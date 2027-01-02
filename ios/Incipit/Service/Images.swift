@@ -5,13 +5,13 @@ import ImageIO
 /// let UIKit capture the back of a leaf in the same frame as the gesture begins.
 @MainActor
 final class Images {
-    private let client: IncipitClient?
+    private let client: (any ReaderSource)?
     private let cache = NSCache<NSString, UIImage>()
     private let pageBytes = NSCache<NSString, NSData>()
     private var downloads: [String: Task<Data, Error>] = [:]
     private var requests: [String: Task<UIImage, Error>] = [:]
 
-    init(client: IncipitClient?) {
+    init(client: (any ReaderSource)?) {
         self.client = client
         cache.totalCostLimit = 112 * 1024 * 1024
         pageBytes.totalCostLimit = 48 * 1024 * 1024
@@ -35,11 +35,11 @@ final class Images {
         }
     }
 
-    private func download(_ book: Book, page: Int, client: IncipitClient) async throws -> Data {
+    private func download(_ book: Book, page: Int, client: any ReaderSource) async throws -> Data {
         let key = key(book, page)
         if let data = pageBytes.object(forKey: key as NSString) { return data as Data }
         if let existing = downloads[key] { return try await existing.value }
-        let task = Task { try await client.image(book, page: page) }
+        let task = Task { try await client.image(book, page: page, preview: false) }
         downloads[key] = task
         defer { downloads[key] = nil }
         let data = try await task.value
@@ -97,7 +97,7 @@ final class Images {
     }
 
     @concurrent
-    private static func load(_ client: IncipitClient?, book: Book, page: Int?, preview: Bool = false) async throws -> UIImage {
+    private static func load(_ client: (any ReaderSource)?, book: Book, page: Int?, preview: Bool = false) async throws -> UIImage {
         guard let client else {
             #if DEBUG && targetEnvironment(simulator)
             return ReaderPreview.image(page: page ?? 0, thumbnail: preview)

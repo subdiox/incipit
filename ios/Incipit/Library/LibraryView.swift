@@ -56,10 +56,13 @@ struct LibraryView: View {
             } detail: {
                 library
                     .navigationTitle(selection == .home ? connection.site.displayName : selection.title)
-                    .toolbarTitleDisplayMode(outerBarEdge == nil ? .inline : .inlineLarge)
+                    .toolbarTitleDisplayMode(.inline)
                     .navigationBarBackButtonHidden(true)
                     .toolbar(removing: .sidebarToggle)
                     .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            LibrarySwitcher(title: selection == .home ? connection.site.displayName : selection.title)
+                        }
                         LibraryHeader(outerBarEdge: outerBarEdge, showMenu: {
                             withAnimation(reduceMotion ? nil : .default) {
                                 if layout != .compact {

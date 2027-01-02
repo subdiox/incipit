@@ -4,7 +4,8 @@ import SwiftUI
 final class ReaderModel {
     let book: Book
     let images: Images
-    let client: IncipitClient?
+    let source: (any ReaderSource)?
+    var client: IncipitClient? { source as? IncipitClient }
     private(set) var count = 0
     private(set) var readingForward = true
     var page = 0 {
@@ -22,16 +23,16 @@ final class ReaderModel {
     private var timer: Task<Void, Never>?
     private var writing: Task<Void, Never>?
 
-    init(book: Book, client: IncipitClient?, restartFinished: Bool = false) {
+    init(book: Book, client: (any ReaderSource)?, restartFinished: Bool = false) {
         self.restartFinished = restartFinished
         self.book = book
-        self.client = client
+        self.source = client
         images = Images(client: client)
     }
 
     func open() async {
         error = nil
-        guard let client else {
+        guard let client = source else {
             #if DEBUG && targetEnvironment(simulator)
             count = ReaderPreview.count
             #else
@@ -65,7 +66,7 @@ final class ReaderModel {
     }
 
     func remember(_ index: Int) {
-        guard client != nil else { return }
+        guard source != nil else { return }
         pending = .init(page: index, totalPages: count)
         timer?.cancel()
         timer = Task { [weak self] in
@@ -77,7 +78,7 @@ final class ReaderModel {
     /// Coalesce fast turns and serialize PUTs. A slow earlier request must
     /// never overwrite the page sent when dismissing or backgrounding.
     func flush() async {
-        guard let client else { return }
+        guard let client = source else { return }
         while let writing { await writing.value }
         guard let pending, pending != lastSaved else {
             saveFailed = false
