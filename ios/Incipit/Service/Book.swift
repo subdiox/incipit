@@ -39,7 +39,6 @@ struct Book: Decodable, Identifiable, Sendable {
     var byline: String { authors?.map(\.name).formatted(.list(type: .and)) ?? "" }
     var isComic: Bool { formats?.contains { $0.format.uppercased() == "CBZ" } == true }
 
-    static let samplePageCount = 11
-    static let sample = Book(id: -1, title: String(localized: "sample.title"), authors: [.init(name: "Piti Yindee")],
+    static let sample = Book(id: -1, title: String(localized: "sample.title"), authors: [.init(name: "David Revoy")],
                              series: nil, lastModified: nil, formats: nil)
 }

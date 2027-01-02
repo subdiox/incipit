@@ -102,12 +102,10 @@ final class Images {
         if let client {
             data = try await client.image(book, page: page, preview: preview)
         } else {
-            guard let page, page > 0 else { return UIImage(resource: .sampleCover) }
-            let name = "Sample\(page)"
-            guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") else {
+            guard let url = SampleComic.current.pageURL(at: page ?? 0) else {
                 throw IncipitError.invalidImage
             }
-            data = try Data(contentsOf: url)
+            data = try Data(contentsOf: url, options: .mappedIfSafe)
         }
 
         return try await decode(data, page: page, preview: preview)

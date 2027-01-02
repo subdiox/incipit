@@ -14,7 +14,7 @@ struct ReaderView: View {
 
     init(book: Book, client: IncipitClient?, initialPage: Int = 0, showsControls: Bool = false,
          restartFinished: Bool = false) {
-        // The bundled English sample reads left to right. Respect a saved choice in either reader.
+        // Both sample editions read left to right. Respect a saved choice in either reader.
         _rightBound = AppStorage(wrappedValue: client != nil, "reader.rtl")
         let model = ReaderModel(book: book, client: client, restartFinished: restartFinished)
         model.page = initialPage

@@ -4,14 +4,19 @@ import UIKit
 @testable import Incipit
 
 struct BookLayoutTests {
-    @MainActor @Test func sampleContainsTheCoverAndTenUncroppedPages() async throws {
+    @MainActor @Test func samplePreservesBothCoverAndStoryAspectRatios() async throws {
         let reader = ReaderModel(book: .sample, client: nil)
         await reader.open()
         #expect(reader.count == 11)
         for page in 0..<reader.count {
             let image = try await reader.images.image(.sample, page: page)
-            #expect(image.size.width / image.size.height > 0.69)
-            #expect(image.size.width / image.size.height < 0.72)
+            let expected: CGFloat = switch page {
+            case 0: 3093.0 / 4200
+            case 7: 3200.0 / 4624
+            default: 1200.0 / 1660
+            }
+            // ImageIO rounds the two high-resolution covers to whole pixels.
+            #expect(abs(image.size.width - image.size.height * expected) <= 1)
         }
     }
 

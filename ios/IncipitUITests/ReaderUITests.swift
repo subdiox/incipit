@@ -40,8 +40,14 @@ final class ReaderUITests: XCTestCase {
 
     func testSample() throws {
         let sample = try launchSignIn()
+        XCTAssertTrue(sample.label.contains("ペッパー＆キャロット"))
         XCTAssertTrue(app.descendants(matching: .any)["privacyPolicy"].exists)
         capture("Sign in")
+        app.buttons["sampleCredits"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'guruguru'"))
+            .firstMatch.waitForExistence(timeout: 5))
+        capture("Sample credits")
+        app.buttons["closeCredits"].tap()
         sample.tap()
         XCTAssertTrue(page(0).waitForExistence(timeout: 5))
         capture("Cover")
@@ -436,8 +442,11 @@ final class ReaderUITests: XCTestCase {
         capture("Inner spread")
         XCTAssertTrue(page(2).waitForExistence(timeout: 5))
         let inner = app.windows.firstMatch.frame
+        let storyAspect: CGFloat = 1200.0 / 1660
+        let spreadHeight = min(inner.height, inner.width / (2 * storyAspect))
         for frame in [page(1).frame, page(2).frame] {
-            XCTAssertEqual(frame.height, inner.height, accuracy: 1)
+            XCTAssertEqual(frame.height, spreadHeight, accuracy: 1)
+            XCTAssertEqual(frame.width, spreadHeight * storyAspect, accuracy: 1)
             XCTAssertEqual(frame.midY, inner.midY, accuracy: 1)
         }
         XCTAssertEqual(page(2).frame.maxX, inner.midX, accuracy: 1)
@@ -471,8 +480,8 @@ final class ReaderUITests: XCTestCase {
         let single = page(3)
         let window = app.windows.firstMatch.frame
         XCTAssertEqual(single.frame.midX, window.midX, accuracy: 1)
-        let width = min(window.width, window.height * 0.705)
-        XCTAssertEqual(single.frame.height, width / 0.705, accuracy: 1)
+        let width = min(window.width, window.height * storyAspect)
+        XCTAssertEqual(single.frame.height, width / storyAspect, accuracy: 1)
         XCTAssertEqual(single.frame.width, width, accuracy: 1)
         let start = single.coordinate(withNormalizedOffset: .init(dx: 0.07, dy: 0.8))
         let end = single.coordinate(withNormalizedOffset: .init(dx: 0.95, dy: 0.6))
@@ -482,7 +491,7 @@ final class ReaderUITests: XCTestCase {
         hinge.angle = .pi
         XCTAssertTrue(page(3).waitForExistence(timeout: 6))
         XCTAssertTrue(page(4).waitForExistence(timeout: 6))
-        XCTAssertEqual(page(3).frame.height, inner.height, accuracy: 1)
+        XCTAssertEqual(page(3).frame.height, spreadHeight, accuracy: 1)
         capture("Reopened")
     }
     #endif

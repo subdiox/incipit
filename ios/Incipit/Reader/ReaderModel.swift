@@ -32,7 +32,7 @@ final class ReaderModel {
     func open() async {
         error = nil
         guard let client else {
-            count = Book.samplePageCount
+            count = SampleComic.current.pages.count
             return
         }
         do {

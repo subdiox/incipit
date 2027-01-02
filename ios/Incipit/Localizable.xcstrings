@@ -21252,85 +21252,168 @@
         }
       }
     },
+    "sample.credits.selection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected story pages and cover illustrations, reproduced without changes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本編のページと表紙イラストを抜粋し、画像は改変せずに掲載しています。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節選的漫畫內頁與封面插畫均以原圖呈現，未經修改。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节选的漫画内页和封面插画均以原图呈现，未经修改。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작품의 일부 페이지와 표지 일러스트를 수정 없이 수록했습니다."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pages et illustrations de couverture sélectionnées sont reproduites sans modification."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las páginas y las ilustraciones de portada seleccionadas se reproducen sin cambios."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ausgewählten Comicseiten und Titelbilder sind unverändert wiedergegeben."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As páginas e ilustrações de capa selecionadas foram reproduzidas sem alterações."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagine e le illustrazioni di copertina selezionate sono riprodotte senza modifiche."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halaman cerita dan ilustrasi sampul pilihan ditampilkan tanpa perubahan."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าการ์ตูนและภาพประกอบปกที่คัดสรรมานี้เผยแพร่โดยไม่มีการดัดแปลง"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбранные страницы комикса и иллюстрации обложек воспроизведены без изменений."
+          }
+        }
+      }
+    },
     "sample.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "ペッパー＆キャロット"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foxxo’s Bakery"
+            "value" : "Pepper&Carrot"
           }
         }
       }
