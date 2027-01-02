@@ -13,7 +13,8 @@ struct BookDetailTests {
         let all = BookSelection(volume, asSeries: true).target
         #expect(one.path == "books/44")
         #expect(all.path == "series/2")
-        #expect(BookSelection(.sample, asSeries: true).target == .book(-1))
+        let standalone = Book(id: 45, title: "川", authors: nil, series: nil, lastModified: nil, formats: nil)
+        #expect(BookSelection(standalone, asSeries: true).target == .book(45))
         let data = Data(#"{"book":[1,3],"series":[3,4]}"#.utf8)
         var membership = try JSONDecoder().decode(ShelfMembership.self, from: data)
         #expect(membership[one].contains(1))

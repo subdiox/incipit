@@ -13,9 +13,7 @@ struct IncipitApp: App {
         WindowGroup {
             Group {
                 #if DEBUG && targetEnvironment(simulator)
-                if preview {
-                    Color.black.ignoresSafeArea()
-                } else if ProcessInfo.processInfo.arguments.contains("-IncipitUITests") {
+                if preview || ProcessInfo.processInfo.arguments.contains("-IncipitUITests") {
                     SignInView()
                 } else {
                     home
@@ -39,7 +37,8 @@ struct IncipitApp: App {
             }
             #if DEBUG && targetEnvironment(simulator)
             .fullScreenCover(isPresented: $preview) {
-                ReaderView(book: .sample, client: nil, initialPage: 1, showsControls: true)
+                let cover = ProcessInfo.processInfo.arguments.contains("-IncipitPreviewCover")
+                ReaderView(book: ReaderPreview.book, client: nil, initialPage: cover ? 0 : 1, showsControls: !cover)
             }
             #endif
         }

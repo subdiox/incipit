@@ -6,7 +6,7 @@ Incipit is an iPhone and iPad client for a server you choose. Its developer, sub
 
 ## What stays on your device
 
-You can read the bundled sample without an account. The sample pages are included in the app.
+Incipit includes no comics. To read, sign in to a server you choose.
 
 The app saves display preferences and your last server address in local settings. For each signed-in server, it stores the session token, expiration date, server address, site name, and username in the device Keychain. The app does not save your password. It caches book images in memory while you browse and read.
 
@@ -34,7 +34,7 @@ Incipit は、自分で選んだサーバーに接続する iPhone・iPad 用の
 
 ### 端末に保存する情報
 
-同梱のサンプル漫画はアカウントがなくても読めます。サンプルの画像はアプリに含まれています。
+アプリに漫画は含まれていません。漫画を読むには、ご自身で選んだサーバーにサインインしてください。
 
 表示設定と最後に接続したサーバーのアドレスは端末の設定に保存します。ログインしたサーバーごとに、セッショントークン、有効期限、サーバーのアドレス、サイト名、ユーザー名を端末のキーチェーンに保存します。アプリはパスワードを保存しません。閲覧中の書籍画像は一時的にメモリに保持します。
 

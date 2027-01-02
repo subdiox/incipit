@@ -32,7 +32,11 @@ final class ReaderModel {
     func open() async {
         error = nil
         guard let client else {
-            count = SampleComic.current.pages.count
+            #if DEBUG && targetEnvironment(simulator)
+            count = ReaderPreview.count
+            #else
+            error = IncipitError.expired.localizedDescription
+            #endif
             return
         }
         do {

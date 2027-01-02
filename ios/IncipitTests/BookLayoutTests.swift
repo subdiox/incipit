@@ -4,20 +4,15 @@ import UIKit
 @testable import Incipit
 
 struct BookLayoutTests {
-    @MainActor @Test func samplePreservesBothCoverAndStoryAspectRatios() async throws {
-        let reader = ReaderModel(book: .sample, client: nil)
-        await reader.open()
-        #expect(reader.count == 11)
-        for page in 0..<reader.count {
-            let image = try await reader.images.image(.sample, page: page)
-            let expected: CGFloat = switch page {
-            case 0: 3093.0 / 4200
-            case 7: 3200.0 / 4624
-            default: 1200.0 / 1660
-            }
-            // ImageIO rounds the two high-resolution covers to whole pixels.
-            #expect(abs(image.size.width - image.size.height * expected) <= 1)
+    @Test func appDoesNotBundleComics() {
+        for ext in ["jpg", "jpeg", "cbz"] {
+            #expect(Bundle.main.urls(forResourcesWithExtension: ext, subdirectory: nil)?.isEmpty != false)
         }
+    }
+
+    @MainActor private func readerModel() -> ReaderModel {
+        let book = Book(id: 1, title: "Test", authors: nil, series: nil, lastModified: nil, formats: nil)
+        return ReaderModel(book: book, client: nil)
     }
 
     @Test func allFacesAreReachableInBothDirections() throws {
@@ -88,7 +83,7 @@ struct BookLayoutTests {
     }
 
     @MainActor @Test func prefetchDirectionTracksTheLastPageChange() {
-        let model = ReaderModel(book: .sample, client: nil)
+        let model = readerModel()
         #expect(model.readingForward)
         model.page = 5
         model.page = 3
@@ -130,7 +125,7 @@ struct BookLayoutTests {
     @MainActor @Test func curlCanExtendIntoMarginsWithoutEnlargingThePaper() throws {
         let layout = BookLayout(count: 7, spread: false, rightBound: true, coverAlone: true)
         let pages = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal)
-        let host = BookZoomController(pages: pages, layout: layout, model: ReaderModel(book: .sample, client: nil))
+        let host = BookZoomController(pages: pages, layout: layout, model: readerModel())
         host.loadViewIfNeeded()
         let paper = try #require(pages.viewIfLoaded)
         #expect(!paper.clipsToBounds)

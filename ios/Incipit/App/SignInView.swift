@@ -2,8 +2,6 @@ import SwiftUI
 
 struct SignInView: View {
     @Environment(Account.self) private var account
-    @State private var sample = false
-    @State private var credits = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -36,24 +34,6 @@ struct SignInView: View {
                     }
                     LoginForm(address: account.address)
                         .padding(.top, 6)
-                    VStack(spacing: 0) {
-                        Button(L10n.format("login.sample", Book.sample.title), systemImage: "book.pages") { sample = true }
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Theme.link)
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("sample")
-                        Button { credits = true } label: {
-                            Label {
-                                Text(verbatim: "© \(Book.sample.byline) · CC BY 4.0")
-                            } icon: {
-                                Image(systemName: "info.circle")
-                            }
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                            .frame(minHeight: 44)
-                        }
-                        .accessibilityIdentifier("sampleCredits")
-                    }
                     PrivacyPolicyLink()
                         .font(.footnote)
                         .foregroundStyle(Theme.link)
@@ -75,12 +55,6 @@ struct SignInView: View {
                                startRadius: 0, endRadius: 330)
             }
             .ignoresSafeArea()
-        }
-        .fullScreenCover(isPresented: $sample) {
-            ReaderView(book: .sample, client: nil)
-        }
-        .sheet(isPresented: $credits) {
-            SampleCredits()
         }
     }
 }

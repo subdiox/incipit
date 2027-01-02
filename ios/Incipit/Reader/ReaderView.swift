@@ -5,7 +5,7 @@ struct ReaderView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AppStorage("reader.mode") private var mode = BookLayout.Mode.automatic
-    @AppStorage private var rightBound: Bool
+    @AppStorage("reader.rtl") private var rightBound = true
     @AppStorage("reader.cover") private var coverAlone = true
     @AppStorage("reader.fillThreeByFour") private var fillThreeByFour = true
     @State private var model: ReaderModel
@@ -14,8 +14,6 @@ struct ReaderView: View {
 
     init(book: Book, client: IncipitClient?, initialPage: Int = 0, showsControls: Bool = false,
          restartFinished: Bool = false) {
-        // Both sample editions read left to right. Respect a saved choice in either reader.
-        _rightBound = AppStorage(wrappedValue: client != nil, "reader.rtl")
         let model = ReaderModel(book: book, client: client, restartFinished: restartFinished)
         model.page = initialPage
         model.controls = showsControls

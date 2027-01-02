@@ -58,5 +58,4 @@ translations across both clients.
 
 ## License
 
-The code is licensed under [MIT](LICENSE). The [iOS sample comic and artwork](ios/README.md#privacy-and-sample-artwork)
-are from *Pepper&Carrot* © David Revoy, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[MIT](LICENSE)

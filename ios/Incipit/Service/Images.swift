@@ -98,16 +98,14 @@ final class Images {
 
     @concurrent
     private static func load(_ client: IncipitClient?, book: Book, page: Int?, preview: Bool = false) async throws -> UIImage {
-        let data: Data
-        if let client {
-            data = try await client.image(book, page: page, preview: preview)
-        } else {
-            guard let url = SampleComic.current.pageURL(at: page ?? 0) else {
-                throw IncipitError.invalidImage
-            }
-            data = try Data(contentsOf: url, options: .mappedIfSafe)
+        guard let client else {
+            #if DEBUG && targetEnvironment(simulator)
+            return ReaderPreview.image(page: page ?? 0, thumbnail: preview)
+            #else
+            throw IncipitError.expired
+            #endif
         }
-
+        let data = try await client.image(book, page: page, preview: preview)
         return try await decode(data, page: page, preview: preview)
     }
 

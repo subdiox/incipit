@@ -22,33 +22,35 @@ final class ReaderUITests: XCTestCase {
 
     private func page(_ index: Int) -> XCUIElement { app.images["page-\(index)"] }
 
-    private func launchSignIn() throws -> XCUIElement {
+    func testSignInRequiresServer() throws {
         continueAfterFailure = false
         #if targetEnvironment(simulator)
-        app.launchArguments = ["-IncipitUITests", "-server", "", "-reader.mode", "自動",
-                               "-reader.cover", "YES", "-reader.rtl", "YES", "-reader.fillThreeByFour", "YES"]
+        app.launchArguments = ["-IncipitUITests", "-server", ""]
         #endif
         launchInJapanese()
-        let sample = app.buttons["sample"]
+        let signIn = app.buttons["signIn"]
         #if targetEnvironment(simulator)
-        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+        XCTAssertTrue(signIn.waitForExistence(timeout: 5))
         #else
-        try XCTSkipUnless(sample.waitForExistence(timeout: 4), "Test on a signed-out device")
+        try XCTSkipUnless(signIn.waitForExistence(timeout: 4), "Test on a signed-out device")
         #endif
-        return sample
+        XCTAssertTrue(app.textFields["address"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["privacyPolicy"].exists)
+        XCTAssertFalse(app.buttons["sample"].exists)
+        XCTAssertFalse(app.buttons["sampleCredits"].exists)
+        capture("Sign in")
     }
 
-    func testSample() throws {
-        let sample = try launchSignIn()
-        XCTAssertTrue(sample.label.contains("ペッパー＆キャロット"))
-        XCTAssertTrue(app.descendants(matching: .any)["privacyPolicy"].exists)
-        capture("Sign in")
-        app.buttons["sampleCredits"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'guruguru'"))
-            .firstMatch.waitForExistence(timeout: 5))
-        capture("Sample credits")
-        app.buttons["closeCredits"].tap()
-        sample.tap()
+    #if targetEnvironment(simulator)
+    private func launchCover() {
+        continueAfterFailure = false
+        app.launchArguments = ["-IncipitReaderPreview", "-IncipitPreviewCover", "-reader.mode", "自動",
+                               "-reader.cover", "YES", "-reader.rtl", "YES", "-reader.fillThreeByFour", "YES"]
+        launchInJapanese()
+    }
+
+    func testCoverAndScrubbing() {
+        launchCover()
         XCTAssertTrue(page(0).waitForExistence(timeout: 5))
         capture("Cover")
         page(0).coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.4)).tap()
@@ -67,12 +69,11 @@ final class ReaderUITests: XCTestCase {
         strip.coordinate(withNormalizedOffset: .init(dx: 0.98, dy: 0.5)).tap()
         XCTAssertTrue(page(0).waitForExistence(timeout: 4))
         app.buttons["close"].tap()
-        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["signIn"].waitForExistence(timeout: 5))
     }
 
     func testZoomAndCancelledTurn() async throws {
-        let sample = try launchSignIn()
-        sample.tap()
+        launchCover()
         let cover = page(0)
         XCTAssertTrue(cover.waitForExistence(timeout: 5))
         let middle = point(0.25, 0.45)
@@ -99,7 +100,6 @@ final class ReaderUITests: XCTestCase {
         XCTAssertFalse(page(1).exists)
     }
 
-    #if targetEnvironment(simulator)
     func testEdgeDoubleTapTurnsTwice() {
         continueAfterFailure = false
         for (mode, rtl, destination) in [("単ページ", true, 3), ("見開き", false, 5)] {
@@ -432,9 +432,7 @@ final class ReaderUITests: XCTestCase {
         let initial = hinge.angle
         defer { hinge.angle = initial }
         hinge.angle = .pi
-        let sample = try launchSignIn()
-        capture("Duo open")
-        sample.tap()
+        launchCover()
         XCTAssertTrue(page(0).waitForExistence(timeout: 5))
         capture("Inner cover")
         page(0).coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.4)).tap()
